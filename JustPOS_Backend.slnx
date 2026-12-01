@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Application/">
+    <Project Path="JustPOS.Application/JustPOS.Application.csproj" Id="3662e331-cd83-47de-9145-e5724482ff00" />
+  </Folder>
+  <Folder Name="/src/Domain/">
+    <Project Path="JustPOS.Domain/JustPOS.Domain.csproj" Id="7e3b2101-fb64-47bd-9148-fa4a6d2f33f1" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="JustPOS.Infrastructure/JustPOS.Infrastructure.csproj" Id="94a169b4-3cae-49fb-bc60-508531ecff13" />
+  </Folder>
+  <Folder Name="/src/Presentation/">
+    <Project Path="JustPOS.Api/JustPOS.Api.csproj" Id="42b1e63e-bbec-4436-a8b1-2539b4c2b6fa" />
+  </Folder>
+</Solution>
