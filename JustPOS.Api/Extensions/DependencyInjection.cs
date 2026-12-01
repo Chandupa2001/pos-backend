@@ -1,0 +1,47 @@
+﻿using JustPOS.Api.Services;
+using JustPOS.Application.Contracts;
+using JustPOS.Application.Implementations;
+using JustPOS.Domain.RepositoryInterface;
+using JustPOS.Infrastructure.Mappers;
+using JustPOS.Infrastructure.Persistence.Entities;
+using JustPOS.Infrastructure.Repository;
+using Microsoft.EntityFrameworkCore;
+
+namespace JustPOS.Api.Extensions
+{
+    public static class DependencyInjection
+    {
+        public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
+
+            services.AddDbContext<JustPOSDbContext>(options => options.UseSqlServer(connectionString));
+
+            services.AddHealthChecks().AddDbContextCheck<JustPOSDbContext>();
+
+            return services;
+        }
+
+        public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+        {
+            MappingConfig.Register();
+
+            services.AddScoped<IUserRepository, UserRepository>();
+
+            return services;
+        }
+
+        public static IServiceCollection AddApplication(this IServiceCollection services)
+        {
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+            services.AddScoped<IPasswordHasher, PasswordHasher>();
+            services.AddScoped<IUserService, UserService>();
+            services.AddHttpContextAccessor();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+            return services;
+        }
+    }
+}
