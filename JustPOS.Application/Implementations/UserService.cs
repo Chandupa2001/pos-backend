@@ -283,5 +283,42 @@ namespace JustPOS.Application.Implementations
             // 2. The response type has no password field
             return Result.Success(user.Adapt<UserResponseDto>());
         }
+
+        public async Task<Result> ResetPasswordAsync(ResetUserPasswordRequestDto request, string actorId)
+        {
+            // 1. Validate every input before any database query
+            var validationError = UserRequestValidator.ResetPasswordValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(ErrorConstants.Users.InvalidInput(validationError));
+            }
+
+            // 2. Your own password needs the old one, so it goes through change password
+            if (Guid.Parse(actorId) == request.UserId)
+            {
+                return Result.Failure(ErrorConstants.Users.SelfPasswordReset);
+            }
+
+            var user = await users.GetByIdAsync(request.UserId);
+            if (user is null)
+            {
+                return Result.Failure(ErrorConstants.Users.NotFound);
+            }
+
+            // 3. Save only the hash of the new password
+            user.HashedPassword = passwordHasher.HashPassword(request.NewPassword);
+
+            if (!await users.UpdateAsync(user.Id, user))
+            {
+                return Result.Failure(ErrorConstants.Users.NotFound);
+            }
+
+            await users.CommitAsync();
+
+            // The user is logged out everywhere and must use the new password
+            await sessions.DeleteByUserAsync(user.Id);
+
+            return Result.Success();
+        }
     }
 }

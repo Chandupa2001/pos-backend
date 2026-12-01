@@ -120,5 +120,17 @@ namespace JustPOS.Api.Controllers
 
             return Ok(new UserResponse(true, result.Value));
         }
+
+        [HttpPost("reset-password")]
+        [Authorize(Roles = nameof(UserRole.Admin))]
+        public async Task<IActionResult> ResetPasswordAsync([FromBody] ResetUserPasswordRequestDto request)
+        {
+            var result = await userService.ResetPasswordAsync(request, ActorId);
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ApiResponse(true, "Password reset successfully"));
+        }
     }
 }   

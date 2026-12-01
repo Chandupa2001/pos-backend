@@ -19,5 +19,7 @@ namespace JustPOS.Application.Contracts
         Task<Result<IReadOnlyList<UserResponseDto>>> GetAllAsync();
 
         Task<Result<UserResponseDto>> GetUserById(GetUserRequestDto request);
+
+        Task<Result> ResetPasswordAsync(ResetUserPasswordRequestDto request, string actorId);
     }
 }

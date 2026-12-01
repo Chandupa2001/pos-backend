@@ -67,5 +67,17 @@ namespace JustPOS.Application.Validators.Users
         {
             return request.UserId == Guid.Empty ? "User ID is required" : null;
         }
+
+        public static string? ResetPasswordValidation(ResetUserPasswordRequestDto request)
+        {
+            if (request.UserId == Guid.Empty)
+                return "User ID is required";
+
+            var passwordError = PasswordValidator.ValidateNew(request.NewPassword);
+            if (passwordError is not null)
+                return passwordError;
+
+            return request.NewPassword != request.ConfirmPassword ? "New passwords do not match" : null;
+        }
     }
 }

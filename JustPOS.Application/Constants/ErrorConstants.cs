@@ -51,6 +51,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error WrongOldPassword =
                 Error.Validation("User.WrongOldPassword", "Old password is incorrect");
+
+            public static readonly Error SelfPasswordReset =
+                Error.Validation("User.SelfPasswordReset", "Use change password for your own account");
         }
     }
 }
