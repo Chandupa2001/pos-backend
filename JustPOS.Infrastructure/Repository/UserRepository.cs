@@ -1,4 +1,5 @@
 ﻿using JustPOS.Domain.DomainEntities;
+using JustPOS.Domain.Enums;
 using JustPOS.Domain.RepositoryInterface;
 using JustPOS.Infrastructure.Persistence.Entities;
 using Mapster;
@@ -50,5 +51,9 @@ namespace JustPOS.Infrastructure.Repository
             return true;
         }
 
+        public Task<bool> AdminExistsAsync()
+        {
+            return Entities.AnyAsync(x => x.Role == UserRole.Admin);
+        }
     }
 }

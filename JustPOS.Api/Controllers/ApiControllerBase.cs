@@ -1,6 +1,7 @@
 ﻿using JustPOS.Api.Common;
 using JustPOS.Application.Common;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace JustPOS.Api.Controllers
 {
@@ -20,6 +21,14 @@ namespace JustPOS.Api.Controllers
                 ErrorType.Forbidden => StatusCodes.Status403Forbidden,
                 _ => StatusCodes.Status500InternalServerError
             };
+
+            // Every rejected request is logged here, so services only log successes
+            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<ApiControllerBase>>();
+            logger.LogWarning(
+                "Request rejected: {ErrorCode} on {Path} by {ActorId}",
+                error.Code,
+                Request.Path,
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous");
 
             return StatusCode(statusCode, new ApiResponse(false, error.Description));
         }

@@ -42,6 +42,13 @@ namespace JustPOS.Api.Swagger
             else
             {
                 Add("401", "Unauthorized");
+
+                // An endpoint that creates something can find that it already exists
+                if (methodAttributes.OfType<ProducesResponseTypeAttribute>()
+                    .Any(attribute => attribute.StatusCode == StatusCodes.Status201Created))
+                {
+                    Add("409", "Already exists");
+                }
             }
 
             void Add(string code, string description, bool hasBody = true)

@@ -13,5 +13,7 @@ namespace JustPOS.Domain.RepositoryInterface
         Task UpdateLastLoginAsync(Guid userId, DateTime loginAtUtc);
 
         Task<bool> UpdateIsActiveStatusAsync(Guid userId, bool isActive, string? updatedBy);
+
+        Task<bool> AdminExistsAsync();
     }
 }

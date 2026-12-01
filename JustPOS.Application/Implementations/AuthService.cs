@@ -5,6 +5,7 @@ using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Validators.Auth;
 using JustPOS.Domain.DomainEntities;
 using JustPOS.Domain.RepositoryInterface;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace JustPOS.Application.Implementations
@@ -13,7 +14,8 @@ namespace JustPOS.Application.Implementations
         IUserRepository users,
         IPasswordHasher passwordHasher,
         IUserSessionRepository sessions,
-        IOptions<SessionSettings> sessionOptions
+        IOptions<SessionSettings> sessionOptions,
+        ILogger<AuthService> logger
         ) : IAuthService
     {
         public async Task<Result<LoginResultDto>> LoginAsync(LoginRequestDto request)
@@ -49,6 +51,8 @@ namespace JustPOS.Application.Implementations
             await sessions.AddAsync(session);
             await sessions.CommitAsync();
 
+            logger.LogInformation("User {UserId} logged in with role {Role}", user.Id, user.Role);
+
             return Result.Success(new LoginResultDto(
                 user.Id,
                 session.Id,
@@ -56,9 +60,11 @@ namespace JustPOS.Application.Implementations
                 new LoginResponseDto(user.Username, user.Role.ToString())));
         }
 
-        public Task LogoutAsync(Guid sessionId)
+        public async Task LogoutAsync(Guid sessionId)
         {
-            return sessions.DeleteAsync(sessionId);
+            await sessions.DeleteAsync(sessionId);
+
+            logger.LogInformation("Session {SessionId} ended", sessionId);
         }
     }
 }

@@ -40,6 +40,7 @@ namespace JustPOS.Api.Extensions
             services.AddScoped<IUserService, UserService>();
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUserService, CurrentUserService>();
+            services.AddScoped<ISetupService, SetupService>();
 
             return services;
         }

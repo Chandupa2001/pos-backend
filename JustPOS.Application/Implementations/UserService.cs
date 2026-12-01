@@ -9,6 +9,7 @@ using JustPOS.Domain.DomainEntities;
 using JustPOS.Domain.Enums;
 using JustPOS.Domain.RepositoryInterface;
 using Mapster;
+using Microsoft.Extensions.Logging;
 using static JustPOS.Application.Constants.ErrorConstants;
 
 namespace JustPOS.Application.Implementations
@@ -16,7 +17,8 @@ namespace JustPOS.Application.Implementations
     public class UserService(
         IUserRepository users,
         IUserSessionRepository sessions,
-        IPasswordHasher passwordHasher
+        IPasswordHasher passwordHasher,
+        ILogger<AuthService> logger
         ) : IUserService
     {
         public async Task<Result> RegisterAsync(RegisterUserRequestDto request, string createdBy)
@@ -63,6 +65,9 @@ namespace JustPOS.Application.Implementations
                 return Result.Failure(Error.Conflict("User.Duplicate", "User already exists"));
             }
 
+            logger.LogInformation(
+                "User {TargetUserId} registered with role {Role} by {ActorId}", user.Id, user.Role, createdBy);
+
             return Result.Success();
         }
 
@@ -96,6 +101,9 @@ namespace JustPOS.Application.Implementations
             {
                 await sessions.DeleteByUserAsync(request.UserId);
             }
+
+            logger.LogInformation(
+                "User {TargetUserId} active status set to {IsActive} by {ActorId}", request.UserId, isActive, updatedBy);
 
             return Result.Success();
         }
@@ -164,6 +172,8 @@ namespace JustPOS.Application.Implementations
                 return Result.Failure(ErrorConstants.Users.UsernameExists);
             }
 
+            var previousRole = user.Role;
+
             user.Name = name;
             user.Username = username;
             user.Email = email;
@@ -182,6 +192,15 @@ namespace JustPOS.Application.Implementations
             catch (DuplicateRecordException)
             {
                 return Result.Failure(ErrorConstants.Users.Duplicate);
+            }
+
+            logger.LogInformation("User {TargetUserId} updated by {ActorId}", user.Id, actor);
+
+            if (roleChanged)
+            {
+                logger.LogInformation(
+                    "User {TargetUserId} role changed from {OldRole} to {NewRole} by {ActorId}",
+                    user.Id, previousRole, role, actor);
             }
 
             return Result.Success();
@@ -211,6 +230,8 @@ namespace JustPOS.Application.Implementations
             await users.CommitAsync();
 
             await sessions.DeleteByUserAsync(request.UserId);
+
+            logger.LogInformation("User {TargetUserId} deleted by {ActorId}", request.UserId, updatedBy);
 
             return Result.Success();
         }
@@ -249,6 +270,8 @@ namespace JustPOS.Application.Implementations
 
             // Log out every other device. The session making this request stays
             await sessions.DeleteByUserAsync(user.Id, currentSessionId);
+
+            logger.LogInformation("User {TargetUserId} changed their password", user.Id);
 
             return Result.Success();
         }
@@ -317,6 +340,8 @@ namespace JustPOS.Application.Implementations
 
             // The user is logged out everywhere and must use the new password
             await sessions.DeleteByUserAsync(user.Id);
+
+            logger.LogInformation("Password of user {TargetUserId} reset by {ActorId}", user.Id, actorId);
 
             return Result.Success();
         }

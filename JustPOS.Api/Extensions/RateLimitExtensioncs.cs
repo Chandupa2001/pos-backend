@@ -23,6 +23,10 @@ namespace JustPOS.Api.Extensions
                 options.AddPolicy(RateLimitPolicies.ChangePassword, context =>
                     FixedWindow(UserId(context) ?? IpAddress(context), permitLimit: 5, TimeSpan.FromMinutes(15)));
 
+                // Slows down guessing of the setup key
+                options.AddPolicy(RateLimitPolicies.Setup, context =>
+                    FixedWindow(IpAddress(context), permitLimit: 5, TimeSpan.FromMinutes(15)));
+
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
                 options.OnRejected = async (context, cancellationToken) =>

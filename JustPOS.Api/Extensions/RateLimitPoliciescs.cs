@@ -5,5 +5,7 @@
     {
         public const string Login = "login";
         public const string ChangePassword = "change-password";
+
+        public const string Setup = "setup";
     }
 }

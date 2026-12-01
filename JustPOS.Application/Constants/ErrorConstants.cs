@@ -55,5 +55,17 @@ namespace JustPOS.Application.Constants
             public static readonly Error SelfPasswordReset =
                 Error.Validation("User.SelfPasswordReset", "Use change password for your own account");
         }
+
+        public static class Setup
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Setup.InvalidInput", message);
+
+            public static readonly Error InvalidKey =
+                Error.Unauthorized("Setup.InvalidKey", "Invalid setup key");
+
+            public static readonly Error AlreadyCompleted =
+                Error.Conflict("Setup.AlreadyCompleted", "Setup has already been completed");
+        }
     }
 }
