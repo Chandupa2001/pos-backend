@@ -107,5 +107,18 @@ namespace JustPOS.Api.Controllers
 
             return Ok(new UserResponse(true, result.Value));
         }
+
+        [HttpGet("me")]
+        [Authorize]
+        [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetMeAsync()
+        {
+            var result = await userService.GetUserById(new GetUserRequestDto(Guid.Parse(ActorId)));
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new UserResponse(true, result.Value));
+        }
     }
 }   
