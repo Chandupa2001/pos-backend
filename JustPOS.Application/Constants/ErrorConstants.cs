@@ -67,5 +67,35 @@ namespace JustPOS.Application.Constants
             public static readonly Error AlreadyCompleted =
                 Error.Conflict("Setup.AlreadyCompleted", "Setup has already been completed");
         }
+
+        public static class Products
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Product.InvalidInput", message);
+
+            public static readonly Error CodeExists =
+                Error.Conflict("Product.CodeExists", "Product with this code already exists");
+
+            public static readonly Error Duplicate =
+                Error.Conflict("Product.Duplicate", "Product already exists");
+
+            public static readonly Error CategoryNotFound =
+                Error.NotFound("Product.CategoryNotFound", "Category not found");
+
+            public static readonly Error SellingPriceRequired =
+                Error.Validation("Product.SellingPriceRequired", "Selling price is required for non-inventory products");
+        }
+
+        public static class Categories
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Category.InvalidInput", message);
+
+            public static readonly Error NameExists =
+                Error.Conflict("Category.NameExists", "Category with this name already exists");
+
+            public static readonly Error Duplicate =
+                Error.Conflict("Category.Duplicate", "Category already exists");
+        }
     }
 }
