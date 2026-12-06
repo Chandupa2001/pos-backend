@@ -51,5 +51,65 @@ namespace JustPOS.Application.Implementations
 
             return Result.Success();
         }
+
+        public async Task<Result> EditCategoryAsync(EditCategoryRequestDto request, string updatedBy)
+        {
+            // 1. Validate every input before any database query
+            var validationError = CategoryRequestValidator.EditCategoryValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Categories.InvalidInput(validationError));
+            }
+
+            var category = await categories.GetByIdAsync(request.CategoryId);
+            if (category is null)
+            {
+                return Result.Failure(Categories.NotFound);
+            }
+
+            // 2. A field that was not sent keeps its value. An empty description clears it
+            var name = request.Name ?? category.Name;
+            var description = request.Description is null
+                ? category.Description
+                : string.IsNullOrWhiteSpace(request.Description) ? null : request.Description;
+
+            // 3. A new name must be unused. Changing only the letter case is allowed
+            if (!string.Equals(name, category.Name, StringComparison.OrdinalIgnoreCase)
+                && await categories.CategoryExistsAsync(name))
+            {
+                return Result.Failure(Categories.NameExists);
+            }
+
+            var previousName = category.Name;
+
+            category.Name = name;
+            category.Description = description;
+
+            // 4. Save. The status is never changed here
+            try
+            {
+                if (!await categories.UpdateAsync(category.Id, category))
+                {
+                    return Result.Failure(Categories.NotFound);
+                }
+
+                await categories.CommitAsync();
+            }
+            catch (DuplicateRecordException)
+            {
+                return Result.Failure(Categories.Duplicate);
+            }
+
+            logger.LogInformation("Category {CategoryId} updated by {ActorId}", category.Id, updatedBy);
+
+            if (name != previousName)
+            {
+                logger.LogInformation(
+                    "Category {CategoryId} renamed from {OldName} to {NewName} by {ActorId}",
+                    category.Id, previousName, name, updatedBy);
+            }
+
+            return Result.Success();
+        }
     }
 }

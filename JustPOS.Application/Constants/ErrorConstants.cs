@@ -96,6 +96,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error Duplicate =
                 Error.Conflict("Category.Duplicate", "Category already exists");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Category.NotFound", "Category not found");
         }
     }
 }

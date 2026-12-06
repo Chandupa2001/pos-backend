@@ -24,5 +24,18 @@ namespace JustPOS.Api.Controllers
             return StatusCode(StatusCodes.Status201Created,
                 new ApiResponse(true, "Category added successfully"));
         }
+
+        [HttpPut("edit")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> EditCategoryAsync([FromBody] EditCategoryRequestDto request, [FromServices] ICategoryService categoryService)
+        {
+            var result = await categoryService.EditCategoryAsync(request, ActorId);
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ApiResponse(true, "Category updated successfully"));
+        }
     }
 }

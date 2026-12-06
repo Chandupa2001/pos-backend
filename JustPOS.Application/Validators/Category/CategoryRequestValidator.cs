@@ -9,5 +9,18 @@ namespace JustPOS.Application.Validators.Category
             return CategoryNameValidator.Validate(request.Name)
                 ?? DescriptionValidator.Validate(request.Description);
         }
+
+        public static string? EditCategoryValidation(EditCategoryRequestDto request)
+        {
+            if (request.CategoryId == Guid.Empty)
+                return "Category ID is invalid";
+
+            if (request is { Name: null, Description: null })
+                return "Nothing to update";
+
+            // Only the fields that were sent are validated
+            return (request.Name is null ? null : CategoryNameValidator.Validate(request.Name))
+                ?? DescriptionValidator.Validate(request.Description);
+        }
     }
 }
