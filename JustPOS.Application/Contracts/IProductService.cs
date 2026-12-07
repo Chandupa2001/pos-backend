@@ -6,5 +6,7 @@ namespace JustPOS.Application.Contracts
     public interface IProductService
     {
         Task<Result> AddProductAsync(AddProductRequestDto request, string createdBy);
+
+        Task<Result> EditProductAsync(EditProductRequestDto request, string updatedBy);
     }
 }

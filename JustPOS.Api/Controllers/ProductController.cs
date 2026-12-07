@@ -3,7 +3,6 @@ using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Product;
 using JustPOS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -25,6 +24,19 @@ namespace JustPOS.Api.Controllers
 
             return StatusCode(StatusCodes.Status201Created,
                 new ApiResponse(true, "Product added successfully"));
+        }
+
+        [HttpPut("edit")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> EditProductAsync([FromBody] EditProductRequestDto request, [FromServices] IProductService productService)
+        {
+            var result = await productService.EditProductAsync(request, ActorId);
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ApiResponse(true, "Product updated successfully"));
         }
     }
 }

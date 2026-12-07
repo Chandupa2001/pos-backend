@@ -84,6 +84,12 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error SellingPriceRequired =
                 Error.Validation("Product.SellingPriceRequired", "Selling price is required for non-inventory products");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Product.NotFound", "Product not found");
+
+            public static readonly Error HasStock =
+                Error.Validation("Product.HasStock", "This product still has stock, so it cannot be converted to a non-inventory product");
         }
 
         public static class Categories
