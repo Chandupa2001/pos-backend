@@ -16,6 +16,7 @@ namespace JustPOS.Domain.DomainEntities
         public string? ImagePublicId { get; set; }
         public bool IsActive { get; set; } = true;
         public Guid CategoryId { get; set; }
+        public string? CategoryName { get; set; }
 
     }
 }

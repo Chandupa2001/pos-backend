@@ -38,5 +38,44 @@ namespace JustPOS.Api.Controllers
 
             return Ok(new ApiResponse(true, "Product updated successfully"));
         }
+
+        [HttpPut("update-status")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> UpdateProductStatusAsync([FromBody] UpdateProductStatusRequestDto request, [FromServices] IProductService productService)
+        {
+            var result = await productService.UpdateProductStatusAsync(request, ActorId);
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ApiResponse(true, "Product status updated successfully"));
+        }
+
+        [HttpGet("get-all")]
+        [Authorize]
+        [ProducesResponseType<ProductsResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllAsync([FromServices] IProductService productService)
+        {
+            var result = await productService.GetAllAsync();
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ProductsResponse(true, result.Value));
+        }
+
+        [HttpGet("get-all-cashier")]
+        [Authorize]
+        [ProducesResponseType<CashierProductsResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllForCashierAsync([FromServices] IProductService productService)
+        {
+            var result = await productService.GetAllForCashierAsync();
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new CashierProductsResponse(true, result.Value));
+        }
     }
 }

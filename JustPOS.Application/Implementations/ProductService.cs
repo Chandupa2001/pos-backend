@@ -1,6 +1,7 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Product;
+using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Exceptions;
 using JustPOS.Application.Validators.Product;
 using JustPOS.Domain.DomainEntities;
@@ -192,6 +193,82 @@ namespace JustPOS.Application.Implementations
             if (before.ImagePublicId != after.ImagePublicId) changed.Add(nameof(after.ImagePublicId));
 
             return changed;
+        }
+
+        public async Task<Result> UpdateProductStatusAsync(UpdateProductStatusRequestDto request, string updatedBy)
+        {
+            // 1. Validate every input before any database query
+            var validationError = ProductRequestValidator.UpdateProductStatusValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Products.InvalidInput(validationError));
+            }
+
+            var isActive = request.IsActive;
+
+            if (!await products.UpdateIsActiveStatusAsync(request.Code, isActive))
+            {
+                return Result.Failure(Products.NotFound);
+            }
+
+            await products.CommitAsync();
+
+            logger.LogInformation(
+                "Product {ProductCode} status updated to {IsActive} by {ActorId}",
+                request.Code, isActive, updatedBy);
+
+            return Result.Success();
+        }
+
+        public async Task<Result<IReadOnlyList<ProductResponseDto>>> GetAllAsync()
+        {
+            var allProducts = await products.GetAllAsync();
+
+            IReadOnlyList<ProductResponseDto> response = allProducts
+                .OrderBy(product => product.Name)
+                .Select(product => new ProductResponseDto(
+                    product.Id,
+                    product.Name,
+                    product.Code,
+                    product.CategoryName!,
+                    product.Type.ToString(),
+                    product.QuantityInStock,
+                    product.MinStock,
+                    product.SellingPrice,
+                    product.CostPrice,
+                    product.ImageUrl,
+                    product.ImagePublicId,
+                    product.IsActive))
+                .ToList();
+
+            return Result.Success(response);
+        }
+
+        public async Task<Result<IReadOnlyList<CashierProductResponseDto>>> GetAllForCashierAsync()
+        {
+            // Inventory products are sold from stock batches, so they are added with the stock section.
+            // Discounts are applied once the discount section exists
+            var nonInventory = await products.GetActiveNonInventoryAsync();
+
+            IReadOnlyList<CashierProductResponseDto> response = nonInventory
+                .OrderBy(product => product.Name)
+                .Select(product => new CashierProductResponseDto(
+                    product.Id,
+                    product.Name,
+                    product.Code,
+                    product.CategoryName!,
+                    product.ImageUrl,
+                    product.Type.ToString(),
+                    SellingPrice: product.SellingPrice!.Value,
+                    OriginalPrice: product.SellingPrice!.Value,
+                    DiscountId: null,
+                    Discount: null,
+                    StockItems: [],
+                    QuantityAvailable: null,
+                    MinStock: 0))
+                .ToList();
+
+            return Result.Success(response);
         }
     }
 }

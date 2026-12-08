@@ -37,5 +37,11 @@ namespace JustPOS.Application.Validators.Product
                 ?? (string.IsNullOrEmpty(request.ImageUrl) ? null : ImageUrlValidator.Validate(request.ImageUrl))
                 ?? (string.IsNullOrEmpty(request.ImagePublicId) ? null : CloudinaryPublicIdValidator.Validate(request.ImagePublicId));
         }
+
+        public static string? UpdateProductStatusValidation(UpdateProductStatusRequestDto request)
+        {
+            return CodeValidator.Validate(request.Code, "Product code", maxLength: 20, pattern: @"^\d+\z")
+                ?? StatusValidator.Validate(request.IsActive);
+        }
     }
 }
