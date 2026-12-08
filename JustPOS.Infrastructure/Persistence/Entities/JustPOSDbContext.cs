@@ -56,6 +56,8 @@ namespace JustPOS.Infrastructure.Persistence.Entities
 
         public DbSet<User> Users => Set<User>();
         public DbSet<UserSession> UserSessions => Set<UserSession>();
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Product> Products => Set<Product>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -79,6 +81,33 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                     .OnDelete(DeleteBehavior.Cascade);
 
                 session.HasIndex(x => x.ExpiresAt);
+            });
+
+            modelBuilder.Entity<Category>(category =>
+            {
+                category.Property(x => x.Name).HasMaxLength(50);
+                category.Property(x => x.Description).HasMaxLength(500);
+
+                category.HasIndex(x => x.Name).IsUnique();
+            });
+
+            modelBuilder.Entity<Product>(product =>
+            {
+                product.Property(x => x.Name).HasMaxLength(100);
+                product.Property(x => x.Code).HasMaxLength(20);
+                product.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+                product.Property(x => x.SellingPrice).HasPrecision(18, 2);
+                product.Property(x => x.CostPrice).HasPrecision(18, 2);
+                product.Property(x => x.ImageUrl).HasMaxLength(500);
+                product.Property(x => x.ImagePublicId).HasMaxLength(200);
+
+                product.HasIndex(x => x.Code).IsUnique();
+
+                // A category that still has products cannot be deleted
+                product.HasOne(x => x.Category)
+                    .WithMany(x => x.Products)
+                    .HasForeignKey(x => x.CategoryId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

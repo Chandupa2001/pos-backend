@@ -23,7 +23,7 @@ namespace JustPOS.Application.Implementations
     {
         public async Task<Result> RegisterAsync(RegisterUserRequestDto request, string createdBy)
         {
-            // 1. Validate every input before any database q    uery
+            // 1. Validate every input before any database query
             var validationError = UserRequestValidator.RegisterUserValidation(request);
             if (validationError is not null)
             {
@@ -50,8 +50,7 @@ namespace JustPOS.Application.Implementations
                 Email = request.Email,
                 Role = Enum.Parse<UserRole>(request.Role),
                 HashedPassword = passwordHasher.HashPassword(request.Password),
-                IsActive = true,
-                CreatedBy = createdBy
+                IsActive = true
             };
 
             // 4. Save. An exception means another request took the email or username first
