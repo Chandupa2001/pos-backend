@@ -1,5 +1,6 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.DTOs.Request;
+using JustPOS.Application.DTOs.Request.User;
 using JustPOS.Application.DTOs.Response;
 
 namespace JustPOS.Application.Contracts
