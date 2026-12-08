@@ -37,5 +37,42 @@ namespace JustPOS.Api.Controllers
 
             return Ok(new ApiResponse(true, "Category updated successfully"));
         }
+
+        [HttpPost("update-status")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> UpdateCategoryStatusAsync([FromBody] UpdateCategoryStatusRequestDto request, [FromServices] ICategoryService categoryService)
+        {
+            var result = await categoryService.UpdateCategoryStatusAsync(request, ActorId);
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ApiResponse(true, "Category status updated successfully"));
+        }
+
+        [HttpPost("delete")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> DeleteCategoryAsync([FromBody] DeleteCategoryRequestDto request, [FromServices] ICategoryService categoryService)
+        {
+            var result = await categoryService.DeleteCategoryAsync(request, ActorId);
+
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new ApiResponse(true, "Category deleted successfully"));
+        }
+
+        [HttpGet("getAll")]
+        [Authorize]
+        [ProducesResponseType<CategoriesResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllCategoriesAsync([FromServices] ICategoryService categoryService)
+        {
+            var result = await categoryService.GetAllAsync();
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new CategoriesResponse(true, result.Value));
+        }
     }
 }

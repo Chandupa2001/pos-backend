@@ -1,6 +1,7 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Category;
+using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Exceptions;
 using JustPOS.Application.Validators.Category;
 using JustPOS.Domain.DomainEntities;
@@ -12,7 +13,8 @@ namespace JustPOS.Application.Implementations
 {
     public class CategoryService(
         ICategoryRepository categories,
-        ILogger<CategoryService> logger) : ICategoryService
+        ILogger<CategoryService> logger,
+        IProductRepository products) : ICategoryService
     {
         public async Task<Result> AddCategoryAsync(AddCategoryRequestDto request, string createdBy)
         {
@@ -110,6 +112,72 @@ namespace JustPOS.Application.Implementations
             }
 
             return Result.Success();
+        }
+
+        public async Task<Result> UpdateCategoryStatusAsync(UpdateCategoryStatusRequestDto request, string updatedBy)
+        {
+            var validationError = CategoryRequestValidator.UpdateCategoryStatusValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Categories.InvalidInput(validationError));
+            }
+
+            var isActive = request.Status!.Value;
+
+            if (!await categories.UpdateIsActiveStatusAsync(request.CategoryName, isActive))
+            {
+                return Result.Failure(Categories.NotFound);
+            }
+
+            await categories.CommitAsync();
+
+            logger.LogInformation(
+                "Category {CategoryName} status updated to {IsActive} by {ActorId}",
+                request.CategoryName, isActive, updatedBy);
+
+            return Result.Success(); 
+        }
+
+        public async Task<Result> DeleteCategoryAsync(DeleteCategoryRequestDto request, string deletedBy)
+        {
+            var validationError = CategoryRequestValidator.DeleteCategoryValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Categories.InvalidInput(validationError));
+            }
+
+            var category = await categories.GetByNameAsync(request.CategoryName);
+            if (category is null)
+            {
+                return Result.Failure(Categories.NotFound);
+            }
+
+            if (await products.IsCategoryHaveProducts(category.Id))
+            {
+                return Result.Failure(Categories.HasProducts);
+            }
+
+            await categories.DeleteCategoryAsync(category.Id);
+
+            logger.LogInformation("Category {CategoryId} deleted by {ActorId}", category.Id, deletedBy);
+
+            return Result.Success();
+        }
+
+        public async Task<Result<IReadOnlyList<CategoryResponseDto>>> GetAllAsync()
+        {
+            var allCategories = await categories.GetAllAsync();
+
+            IReadOnlyList<CategoryResponseDto> response = allCategories
+                .OrderBy(category => category.Name)
+                .Select(category => new CategoryResponseDto(
+                    category.Id,
+                    category.Name,
+                    category.Description,
+                    category.IsActive))
+                .ToList();
+
+            return Result.Success(response);
         }
     }
 }

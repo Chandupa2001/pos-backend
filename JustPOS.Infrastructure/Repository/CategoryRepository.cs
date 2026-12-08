@@ -22,5 +22,25 @@ namespace JustPOS.Infrastructure.Repository
                 .ProjectToType<CategoryDomain>()
                 .FirstOrDefaultAsync();
         }
+
+        public async Task<bool> UpdateIsActiveStatusAsync(string name, bool isActive)
+        {
+            var category = await Entities.FirstOrDefaultAsync(x => x.Name == name);
+            if (category is null)
+            {
+                return false;
+            }
+
+            category.IsActive = isActive;
+
+            return true;
+        }
+
+        public Task DeleteCategoryAsync(Guid Id)
+        {
+            return Entities
+                .Where(x => x.Id == Id)
+                .ExecuteDeleteAsync();
+        }
     }
 }

@@ -105,6 +105,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error NotFound =
                 Error.NotFound("Category.NotFound", "Category not found");
+
+            public static readonly Error HasProducts =
+                Error.Conflict("Category.HasProducts", "This category has products. Deactivate category instead of deleting it");
         }
     }
 }

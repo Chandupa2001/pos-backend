@@ -1,4 +1,5 @@
 ﻿using JustPOS.Application.DTOs.Request.Category;
+using JustPOS.Application.Validators.Common;
 
 namespace JustPOS.Application.Validators.Category
 {
@@ -21,6 +22,17 @@ namespace JustPOS.Application.Validators.Category
             // Only the fields that were sent are validated
             return (request.Name is null ? null : CategoryNameValidator.Validate(request.Name))
                 ?? DescriptionValidator.Validate(request.Description);
+        }
+
+        public static string? UpdateCategoryStatusValidation(UpdateCategoryStatusRequestDto request)
+        {
+            return CategoryNameValidator.Validate(request.CategoryName)
+                ?? StatusValidator.Validate(request.Status);
+        }
+
+        public static string? DeleteCategoryValidation(DeleteCategoryRequestDto request)
+        {
+            return CategoryNameValidator.Validate(request.CategoryName);
         }
     }
 }

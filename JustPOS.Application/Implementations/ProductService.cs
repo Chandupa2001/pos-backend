@@ -204,7 +204,7 @@ namespace JustPOS.Application.Implementations
                 return Result.Failure(Products.InvalidInput(validationError));
             }
 
-            var isActive = request.IsActive;
+            var isActive = request.IsActive!.Value;
 
             if (!await products.UpdateIsActiveStatusAsync(request.Code, isActive))
             {

@@ -39,7 +39,7 @@ namespace JustPOS.Api.Controllers
             return Ok(new ApiResponse(true, "Product updated successfully"));
         }
 
-        [HttpPut("update-status")]
+        [HttpPost("update-status")]
         [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
         [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
         public async Task<IActionResult> UpdateProductStatusAsync([FromBody] UpdateProductStatusRequestDto request, [FromServices] IProductService productService)

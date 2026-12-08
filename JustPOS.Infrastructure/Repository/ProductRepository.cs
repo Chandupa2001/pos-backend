@@ -33,10 +33,16 @@ namespace JustPOS.Infrastructure.Repository
             return await Entities
                 .AsNoTracking()
                 .Where(x => x.IsActive
+                    && x.Category.IsActive
                     && x.Type == ProductType.NON_INVENTORY
                     && x.SellingPrice != null)
                 .ProjectToType<ProductDomain>()
                 .ToListAsync();
+        }
+
+        public async Task<bool> IsCategoryHaveProducts(Guid categoryId)
+        {
+            return await Entities.AnyAsync(x => x.CategoryId == categoryId);
         }
     }
 }
