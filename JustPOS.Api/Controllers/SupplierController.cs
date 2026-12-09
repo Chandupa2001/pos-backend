@@ -23,5 +23,27 @@ namespace JustPOS.Api.Controllers
             return StatusCode(StatusCodes.Status201Created,
                 new ApiResponse(true, "Supplier added successfully"));
         }
+
+        [HttpPut("edit")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> EditSupplierAsync([FromBody] EditSupplierRequestDto request, [FromServices] ISupplierService supplierService)
+        {
+            var result = await supplierService.EditSupplierAsync(request, ActorId);
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new ApiResponse(true, "Supplier updated successfully"));
+        }
+
+        [HttpPost("update-status")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> UpdateSupplierStatusAsync([FromBody] UpdateSupplierStatusRequestDto request, [FromServices] ISupplierService supplierService)
+        {
+            var result = await supplierService.UpdateSupplierStatusAsync(request, ActorId);
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new ApiResponse(true, "Supplier status updated successfully"));
+        }
     }
 }

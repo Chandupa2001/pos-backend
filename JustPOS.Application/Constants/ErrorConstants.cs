@@ -126,6 +126,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error Duplicate =
                 Error.Conflict("Supplier.Duplicate", "Supplier already exists");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Supplier.NotFound", "Supplier not found");
         }
     }
 }

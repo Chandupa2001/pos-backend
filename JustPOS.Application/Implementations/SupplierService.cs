@@ -70,5 +70,103 @@ namespace JustPOS.Application.Implementations
 
         private static string? NullIfBlank(string? value) =>
             string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        public async Task<Result> EditSupplierAsync(EditSupplierRequestDto request, string updatedBy)
+        {
+            // 1. Validate every input before any database query
+            var validationError = SupplierRequestValidator.EditSupplierValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Suppliers.InvalidInput(validationError));
+            }
+
+            var supplier = await suppliers.GetByCodeAsync(request.Code);
+            if (supplier is null)
+            {
+                return Result.Failure(Suppliers.NotFound);
+            }
+
+            // 2. A field that was not sent keeps its value. An empty contact detail clears it
+            var name = request.Name ?? supplier.Name;
+            var contactPerson = request.ContactPerson is null ? supplier.ContactPerson : NullIfBlank(request.ContactPerson);
+            var contactNumber = request.ContactNumber is null ? supplier.ContactNumber : NullIfBlank(request.ContactNumber);
+            var email = request.Email is null ? supplier.Email : NullIfBlank(request.Email);
+
+            // 3. A new name or email must be unused. Changing only the letter case is allowed
+            if (!string.Equals(name, supplier.Name, StringComparison.OrdinalIgnoreCase)
+                && await suppliers.NameExistsAsync(name))
+            {
+                return Result.Failure(Suppliers.NameExists);
+            }
+
+            if (email is not null
+                && !string.Equals(email, supplier.Email, StringComparison.OrdinalIgnoreCase)
+                && await suppliers.EmailExistsAsync(email))
+            {
+                return Result.Failure(Suppliers.EmailExists);
+            }
+
+            var changedFields = new List<string>();
+            if (name != supplier.Name) changedFields.Add(nameof(supplier.Name));
+            if (contactPerson != supplier.ContactPerson) changedFields.Add(nameof(supplier.ContactPerson));
+            if (contactNumber != supplier.ContactNumber) changedFields.Add(nameof(supplier.ContactNumber));
+            if (email != supplier.Email) changedFields.Add(nameof(supplier.Email));
+
+            if (changedFields.Count == 0)
+            {
+                return Result.Success();
+            }
+
+            supplier.Name = name;
+            supplier.ContactPerson = contactPerson;
+            supplier.ContactNumber = contactNumber;
+            supplier.Email = email;
+
+            // 4. Save. The code and the status are never changed here
+            try
+            {
+                if (!await suppliers.UpdateAsync(supplier.Id, supplier))
+                {
+                    return Result.Failure(Suppliers.NotFound);
+                }
+
+                await suppliers.CommitAsync();
+            }
+            catch (DuplicateRecordException)
+            {
+                return Result.Failure(Suppliers.Duplicate);
+            }
+
+            // Only the field names are logged, never the values
+            logger.LogInformation(
+                "Supplier {SupplierId} updated by {ActorId}. Changed: {ChangedFields}",
+                supplier.Id, updatedBy, string.Join(", ", changedFields));
+
+            return Result.Success();
+        }
+
+        public async Task<Result> UpdateSupplierStatusAsync(UpdateSupplierStatusRequestDto request, string updatedBy)
+        {
+            var validationError = SupplierRequestValidator.UpdateSupplierStatusValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Suppliers.InvalidInput(validationError));
+            }
+
+            var isActive = request.IsActive!.Value;
+
+            if (!await suppliers.UpdateIsActiveStatusAsync(request.Code, isActive))
+            {
+                return Result.Failure(Suppliers.NotFound);
+            }
+
+            await suppliers.CommitAsync();
+
+            logger.LogInformation(
+                "Supplier {SupplierCode} status updated to {IsActive} by {ActorId}",
+                request.Code, isActive, updatedBy);
+
+            return Result.Success();
+        }
     }
 }

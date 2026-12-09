@@ -9,5 +9,9 @@ namespace JustPOS.Domain.RepositoryInterface
         Task<bool> NameExistsAsync(string name);
 
         Task<bool> EmailExistsAsync(string email);
+
+        Task<SupplierDomain?> GetByCodeAsync(string code);
+
+        Task<bool> UpdateIsActiveStatusAsync(string code, bool isActive);
     }
 }

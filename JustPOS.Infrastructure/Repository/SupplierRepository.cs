@@ -1,6 +1,7 @@
 ﻿using JustPOS.Domain.DomainEntities;
 using JustPOS.Domain.RepositoryInterface;
 using JustPOS.Infrastructure.Persistence.Entities;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 
 namespace JustPOS.Infrastructure.Repository
@@ -21,6 +22,28 @@ namespace JustPOS.Infrastructure.Repository
         public Task<bool> EmailExistsAsync(string email)
         {
             return Entities.AnyAsync(x => x.Email == email);
+        }
+
+        public Task<SupplierDomain?> GetByCodeAsync(string code)
+        {
+            return Entities
+                .AsNoTracking()
+                .Where(x => x.Code == code)
+                .ProjectToType<SupplierDomain>()
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<bool> UpdateIsActiveStatusAsync(string code, bool isActive)
+        {
+            var supplier = await Entities.FirstOrDefaultAsync(x => x.Code == code);
+            if (supplier is null)
+            {
+                return false;
+            }
+
+            supplier.IsActive = isActive;
+
+            return true;
         }
     }
 }
