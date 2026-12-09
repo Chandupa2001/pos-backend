@@ -1,6 +1,7 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Supplier;
+using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Exceptions;
 using JustPOS.Application.Validators.Supplier;
 using JustPOS.Domain.DomainEntities;
@@ -167,6 +168,25 @@ namespace JustPOS.Application.Implementations
                 request.Code, isActive, updatedBy);
 
             return Result.Success();
+        }
+
+        public async Task<Result<IReadOnlyList<SupplierResponseDto>>> GetAllAsync()
+        {
+            var allSuppliers = await suppliers.GetAllAsync();
+
+            IReadOnlyList<SupplierResponseDto> response = allSuppliers
+                .OrderBy(supplier => supplier.Name)
+                .Select(supplier => new SupplierResponseDto(
+                    supplier.Id,
+                    supplier.Code,
+                    supplier.Name,
+                    supplier.ContactPerson,
+                    supplier.ContactNumber,
+                    supplier.Email,
+                    supplier.IsActive))
+                .ToList();
+
+            return Result.Success(response);
         }
     }
 }

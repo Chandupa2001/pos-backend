@@ -1,5 +1,6 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.DTOs.Request.Supplier;
+using JustPOS.Application.DTOs.Response;
 
 namespace JustPOS.Application.Contracts
 {
@@ -10,5 +11,7 @@ namespace JustPOS.Application.Contracts
         Task<Result> EditSupplierAsync(EditSupplierRequestDto request, string updatedBy);
 
         Task<Result> UpdateSupplierStatusAsync(UpdateSupplierStatusRequestDto request, string updatedBy);
+
+        Task<Result<IReadOnlyList<SupplierResponseDto>>> GetAllAsync();
     }
 }

@@ -45,5 +45,16 @@ namespace JustPOS.Api.Controllers
                 return Failure(result.Error);
             return Ok(new ApiResponse(true, "Supplier status updated successfully"));
         }
+
+        [HttpGet("get-all")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<SuppliersResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllAsync([FromServices] ISupplierService supplierService)
+        {
+            var result = await supplierService.GetAllAsync();
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new SuppliersResponse(true, result.Value));
+        }
     }
 }
