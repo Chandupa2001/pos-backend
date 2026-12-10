@@ -17,5 +17,8 @@ namespace JustPOS.Domain.RepositoryInterface
 
         // Oldest first, including sold out items
         Task<IReadOnlyList<StockItemDomain>> GetItemsByProductAsync(Guid productId);
+
+        // Items with units left, of products that can be sold now. Oldest first
+        Task<IReadOnlyList<StockItemDomain>> GetSellableItemsAsync();
     }
 }

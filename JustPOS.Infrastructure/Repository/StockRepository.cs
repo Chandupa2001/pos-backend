@@ -1,4 +1,5 @@
 ﻿using JustPOS.Domain.DomainEntities;
+using JustPOS.Domain.Enums;
 using JustPOS.Domain.RepositoryInterface;
 using JustPOS.Infrastructure.Persistence.Entities;
 using Mapster;
@@ -129,6 +130,20 @@ namespace JustPOS.Infrastructure.Repository
                 .AsNoTracking()
                 .Where(x => x.ProductId == productId)
                 .OrderBy(x => x.CreatedAt)
+                .ProjectToType<StockItemDomain>()
+                .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<StockItemDomain>> GetSellableItemsAsync()
+        {
+            return await _context.StockItems
+                .AsNoTracking()
+                .Where(x => x.QuantityRemaining > 0
+                    && x.Product.IsActive
+                    && x.Product.Category.IsActive
+                    && x.Product.Type == ProductType.INVENTORY)
+                .OrderBy(x => x.Stock.ReceivedDate)
+                .ThenBy(x => x.CreatedAt)
                 .ProjectToType<StockItemDomain>()
                 .ToListAsync();
         }
