@@ -15,6 +15,7 @@ namespace JustPOS.Application.Implementations
     public class ProductService(
         IProductRepository products,
         ICategoryRepository categories,
+        IStockRepository stocks,
         ILogger<ProductService> logger) : IProductService
     {
         public async Task<Result> AddProductAsync(AddProductRequestDto request, string createdBy)
@@ -246,29 +247,58 @@ namespace JustPOS.Application.Implementations
 
         public async Task<Result<IReadOnlyList<CashierProductResponseDto>>> GetAllForCashierAsync()
         {
-            // Inventory products are sold from stock batches, so they are added with the stock section.
             // Discounts are applied once the discount section exists
-            var nonInventory = await products.GetActiveNonInventoryAsync();
+            var items = await stocks.GetSellableItemsAsync();
+            var productCodes = items.Select(item => item.ProductCode!).Distinct().ToList();
+            var inventory = (await products.GetByCodesAsync(productCodes))
+                .ToDictionary(product => product.Id);
 
-            IReadOnlyList<CashierProductResponseDto> response = nonInventory
-                .OrderBy(product => product.Name)
-                .Select(product => new CashierProductResponseDto(
-                    product.Id,
-                    product.Name,
-                    product.Code,
-                    product.CategoryName!,
-                    product.ImageUrl,
-                    product.Type.ToString(),
-                    SellingPrice: product.SellingPrice!.Value,
-                    OriginalPrice: product.SellingPrice!.Value,
-                    DiscountId: null,
-                    Discount: null,
-                    StockItems: [],
-                    QuantityAvailable: null,
-                    MinStock: 0))
+            // One line for each price of a product, made of every stock item sold at that price
+            var inventoryLines = items
+                .GroupBy(item => (item.ProductId, item.SellingPrice))
+                .Select(group => ToCashierLine(
+                    inventory[group.Key.ProductId],
+                    group.Key.SellingPrice,
+                    group.Select(item => new CashierStockItemDto(item.Id, item.QuantityRemaining)).ToList(),
+                    quantityAvailable: group.Sum(item => item.QuantityRemaining),
+                    minStock: inventory[group.Key.ProductId].MinStock));
+
+            // Made to order products have no stock, so no quantity limit
+            var nonInventoryLines = (await products.GetActiveNonInventoryAsync())
+                .Select(product => ToCashierLine(
+                    product,
+                    product.SellingPrice!.Value,
+                    [],
+                    quantityAvailable: null,
+                    minStock: 0));
+
+            IReadOnlyList<CashierProductResponseDto> response = inventoryLines
+                .Concat(nonInventoryLines)
+                .OrderBy(line => line.Name)
+                .ThenBy(line => line.SellingPrice)
                 .ToList();
 
             return Result.Success(response);
         }
+
+        private static CashierProductResponseDto ToCashierLine(
+            ProductDomain product,
+            decimal price,
+            IReadOnlyList<CashierStockItemDto> stockItems,
+            int? quantityAvailable,
+            int minStock) => new(
+                product.Id,
+                product.Name,
+                product.Code,
+                product.CategoryName!,
+                product.ImageUrl,
+                product.Type.ToString(),
+                SellingPrice: price,
+                OriginalPrice: price,
+                DiscountId: null,
+                Discount: null,
+                stockItems,
+                quantityAvailable,
+                minStock);
     }
 }

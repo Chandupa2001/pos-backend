@@ -56,5 +56,10 @@ namespace JustPOS.Api.Controllers
                 return Failure(result.Error);
             return Ok(new SuppliersResponse(true, result.Value));
         }
+
+        // TODO: Create a new endpoint to delete a supplier. It should be a soft delete, meaning the supplier
+        // is marked as inactive but not removed from the database. Delete should only be allowed if the supplier
+        // has no products associated with it. If the supplier has products, return a failure result with an appropriate
+        // error message.
     }
 }

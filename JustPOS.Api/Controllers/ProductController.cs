@@ -77,5 +77,11 @@ namespace JustPOS.Api.Controllers
 
             return Ok(new CashierProductsResponse(true, result.Value));
         }
+
+        //TODO: Create a new endpoint to delete a product. It should be a soft delete, meaning the product is not
+        //removed from the database but marked as inactive. Product not have any sales traction can delete otherwise
+        //return a failure result with an appropriate error message.
+
+        //TODO: Create a new endpoint to delete product image.
     }
 }

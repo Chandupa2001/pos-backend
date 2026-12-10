@@ -44,5 +44,14 @@ namespace JustPOS.Infrastructure.Repository
         {
             return await Entities.AnyAsync(x => x.CategoryId == categoryId);
         }
+
+        public async Task<IReadOnlyList<ProductDomain>> GetByCodesAsync(IReadOnlyCollection<string> codes)
+        {
+            return await Entities
+                .AsNoTracking()
+                .Where(x => codes.Contains(x.Code))
+                .ProjectToType<ProductDomain>()
+                .ToListAsync();
+        }
     }
 }

@@ -11,5 +11,7 @@ namespace JustPOS.Domain.RepositoryInterface
         Task<IReadOnlyList<ProductDomain>> GetActiveNonInventoryAsync();
 
         Task<bool> IsCategoryHaveProducts(Guid categoryId);
+
+        Task<IReadOnlyList<ProductDomain>> GetByCodesAsync(IReadOnlyCollection<string> codes);
     }
 }

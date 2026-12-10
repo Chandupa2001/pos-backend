@@ -59,6 +59,8 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
+        public DbSet<Stock> Stocks => Set<Stock>();
+        public DbSet<StockItem> StockItems => Set<StockItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -122,6 +124,45 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                 supplier.HasIndex(x => x.Code).IsUnique();
                 supplier.HasIndex(x => x.Name).IsUnique();
                 supplier.HasIndex(x => x.Email).IsUnique();
+            });
+
+            modelBuilder.Entity<Stock>(stock =>
+            {
+                stock.Property(x => x.Code).HasMaxLength(20);
+                stock.Property(x => x.TotalPrice).HasPrecision(18, 2);
+                stock.Property(x => x.InvoiceNumber).HasMaxLength(60);
+                stock.Property(x => x.Notes).HasMaxLength(1000);
+
+                stock.HasIndex(x => x.Code).IsUnique();
+
+                // A supplier that has stock records cannot be deleted
+                stock.HasOne(x => x.Supplier)
+                    .WithMany(x => x.Stocks)
+                    .HasForeignKey(x => x.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<StockItem>(item =>
+            {
+                item.Property(x => x.UnitCost).HasPrecision(18, 2);
+                item.Property(x => x.SellingPrice).HasPrecision(18, 2);
+
+                // The database refuses to sell more than was received
+                item.ToTable(table => table.HasCheckConstraint(
+                    "CK_StockItems_QuantityRemaining",
+                    "[QuantityRemaining] >= 0 AND [QuantityRemaining] <= [QuantityReceived]"));
+
+                // The items belong to their stock receipt
+                item.HasOne(x => x.Stock)
+                    .WithMany(x => x.Items)
+                    .HasForeignKey(x => x.StockId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // A product that has stock history cannot be deleted
+                item.HasOne(x => x.Product)
+                    .WithMany(x => x.StockItems)
+                    .HasForeignKey(x => x.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }
