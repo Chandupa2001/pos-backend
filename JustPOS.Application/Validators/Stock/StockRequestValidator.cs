@@ -70,5 +70,10 @@ namespace JustPOS.Application.Validators.Stock
 
             return null;
         }
+
+        public static string? GetByProductValidation(GetStockByProductRequestDto request)
+        {
+            return CodeValidator.Validate(request.ProductCode, "Product code", maxLength: 20, pattern: @"^\d+\z");
+        }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Stock;
+using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Exceptions;
 using JustPOS.Application.Validators.Stock;
 using JustPOS.Domain.DomainEntities;
@@ -15,6 +16,7 @@ namespace JustPOS.Application.Implementations
         IStockRepository stocks,
         ISupplierRepository suppliers,
         IProductRepository products,
+        IUserRepository users,
         ILogger<StockService> logger) : IStockService
     {
         public async Task<Result> AddStockAsync(AddStockRequestDto request, string createdBy)
@@ -222,6 +224,71 @@ namespace JustPOS.Application.Implementations
 
             return Result.Success();
         }
+
+        public async Task<Result<IReadOnlyList<StockResponseDto>>> GetAllAsync()
+        {
+            var allStocks = await stocks.GetAllAsync();
+
+            // CreatedBy holds the user's id, the screen shows the username
+            var usernames = (await users.GetAllAsync())
+                .ToDictionary(user => user.Id.ToString(), user => user.Username, StringComparer.OrdinalIgnoreCase);
+
+            IReadOnlyList<StockResponseDto> response = allStocks
+                .OrderByDescending(stock => stock.ReceivedDate)
+                .ThenByDescending(stock => stock.CreatedAt)
+                .Select(stock => new StockResponseDto(
+                    stock.Id,
+                    stock.Code,
+                    stock.SupplierCode!,
+                    stock.SupplierName!,
+                    stock.TotalPrice,
+                    stock.ReceivedDate,
+                    stock.InvoiceNumber,
+                    stock.Notes,
+                    usernames.GetValueOrDefault(stock.CreatedBy ?? string.Empty),
+                    AsUtc(stock.CreatedAt),
+                    stock.Items.OrderBy(item => item.ProductName).Select(ToItemResponse).ToList()))
+                .ToList();
+
+            return Result.Success(response);
+        }
+
+        public async Task<Result<IReadOnlyList<StockItemResponseDto>>> GetByProductAsync(GetStockByProductRequestDto request)
+        {
+            var validationError = StockRequestValidator.GetByProductValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure<IReadOnlyList<StockItemResponseDto>>(Stocks.InvalidInput(validationError));
+            }
+
+            var product = (await products.GetByCodesAsync([request.ProductCode])).FirstOrDefault();
+            if (product is null)
+            {
+                return Result.Failure<IReadOnlyList<StockItemResponseDto>>(Stocks.ProductNotFound(request.ProductCode));
+            }
+
+            var items = await stocks.GetItemsByProductAsync(product.Id);
+
+            IReadOnlyList<StockItemResponseDto> response = items.Select(ToItemResponse).ToList();
+
+            return Result.Success(response);
+        }
+
+        private static StockItemResponseDto ToItemResponse(StockItemDomain item) => new(
+            item.Id,
+            item.StockCode!,
+            item.ProductId,
+            item.ProductCode!,
+            item.ProductName!,
+            item.QuantityReceived,
+            item.QuantityRemaining,
+            item.UnitCost,
+            item.SellingPrice,
+            item.UnitCost * item.QuantityReceived,
+            AsUtc(item.CreatedAt));
+
+        // The database stores UTC but returns it unmarked, so browsers would read it as local time
+        private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
         private static string? NullIfBlank(string? value) =>
             string.IsNullOrWhiteSpace(value) ? null : value.Trim();

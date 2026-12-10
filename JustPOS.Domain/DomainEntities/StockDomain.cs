@@ -14,6 +14,10 @@
         public string? SupplierCode { get; set; }
         public string? SupplierName { get; set; }
 
+        // Set by the database context, only read back
+        public string? CreatedBy { get; set; }
+        public DateTime CreatedAt { get; set; }
+
         public List<StockItemDomain> Items { get; set; } = [];
     }
 }

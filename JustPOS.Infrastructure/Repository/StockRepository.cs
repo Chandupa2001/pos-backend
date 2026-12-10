@@ -122,5 +122,15 @@ namespace JustPOS.Infrastructure.Repository
                     .SetProperty(product => product.UpdatedBy, actorId)
                     .SetProperty(product => product.UpdatedAt, DateTime.UtcNow));
         }
+
+        public async Task<IReadOnlyList<StockItemDomain>> GetItemsByProductAsync(Guid productId)
+        {
+            return await _context.StockItems
+                .AsNoTracking()
+                .Where(x => x.ProductId == productId)
+                .OrderBy(x => x.CreatedAt)
+                .ProjectToType<StockItemDomain>()
+                .ToListAsync();
+        }
     }
 }

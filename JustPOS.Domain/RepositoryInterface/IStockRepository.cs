@@ -14,5 +14,8 @@ namespace JustPOS.Domain.RepositoryInterface
 
         // Returns false, saving nothing, if an item changed after it was read
         Task<bool> UpdateReceiptAsync(StockDomain stock, StockItemChanges changes, string actorId);
+
+        // Oldest first, including sold out items
+        Task<IReadOnlyList<StockItemDomain>> GetItemsByProductAsync(Guid productId);
     }
 }
