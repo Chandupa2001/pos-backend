@@ -10,5 +10,7 @@
 
         public Guid SupplierId { get; set; }
         public Supplier Supplier { get; set; } = null!;
+
+        public ICollection<StockItem> Items { get; set; } = new List<StockItem>();
     }
 }

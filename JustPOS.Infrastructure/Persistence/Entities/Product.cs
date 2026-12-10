@@ -17,5 +17,7 @@ namespace JustPOS.Infrastructure.Persistence.Entities
 
         public Guid CategoryId { get; set; }
         public Category Category { get; set; } = null!;
+
+        public ICollection<StockItem> StockItems { get; set; } = new List<StockItem>();
     }
 }

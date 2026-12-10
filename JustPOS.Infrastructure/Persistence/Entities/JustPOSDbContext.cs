@@ -60,6 +60,7 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<Product> Products => Set<Product>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
         public DbSet<Stock> Stocks => Set<Stock>();
+        public DbSet<StockItem> StockItems => Set<StockItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -138,6 +139,29 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                 stock.HasOne(x => x.Supplier)
                     .WithMany(x => x.Stocks)
                     .HasForeignKey(x => x.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<StockItem>(item =>
+            {
+                item.Property(x => x.UnitCost).HasPrecision(18, 2);
+                item.Property(x => x.SellingPrice).HasPrecision(18, 2);
+
+                // The database refuses to sell more than was received
+                item.ToTable(table => table.HasCheckConstraint(
+                    "CK_StockItems_QuantityRemaining",
+                    "[QuantityRemaining] >= 0 AND [QuantityRemaining] <= [QuantityReceived]"));
+
+                // The items belong to their stock receipt
+                item.HasOne(x => x.Stock)
+                    .WithMany(x => x.Items)
+                    .HasForeignKey(x => x.StockId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // A product that has stock history cannot be deleted
+                item.HasOne(x => x.Product)
+                    .WithMany(x => x.StockItems)
+                    .HasForeignKey(x => x.ProductId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }
