@@ -109,5 +109,26 @@ namespace JustPOS.Application.Constants
             public static readonly Error HasProducts =
                 Error.Conflict("Category.HasProducts", "This category has products. Deactivate category instead of deleting it");
         }
+
+        public static class Suppliers
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Supplier.InvalidInput", message);
+
+            public static readonly Error CodeExists =
+                Error.Conflict("Supplier.CodeExists", "Supplier with this code already exists");
+
+            public static readonly Error NameExists =
+                Error.Conflict("Supplier.NameExists", "Supplier with this name already exists");
+
+            public static readonly Error EmailExists =
+                Error.Conflict("Supplier.EmailExists", "Supplier with this email already exists");
+
+            public static readonly Error Duplicate =
+                Error.Conflict("Supplier.Duplicate", "Supplier already exists");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Supplier.NotFound", "Supplier not found");
+        }
     }
 }

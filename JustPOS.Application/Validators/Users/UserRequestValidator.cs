@@ -1,4 +1,5 @@
 ﻿using JustPOS.Application.DTOs.Request;
+using JustPOS.Application.DTOs.Request.User;
 using JustPOS.Application.Validators.Common;
 
 namespace JustPOS.Application.Validators.Users

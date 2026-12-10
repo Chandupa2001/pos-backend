@@ -2,6 +2,7 @@
 using JustPOS.Application.Constants;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request;
+using JustPOS.Application.DTOs.Request.User;
 using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Exceptions;
 using JustPOS.Application.Validators.Users;

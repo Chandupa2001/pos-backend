@@ -58,6 +58,7 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<UserSession> UserSessions => Set<UserSession>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -108,6 +109,19 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                     .WithMany(x => x.Products)
                     .HasForeignKey(x => x.CategoryId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Supplier>(supplier =>
+            {
+                supplier.Property(x => x.Code).HasMaxLength(20);
+                supplier.Property(x => x.Name).HasMaxLength(100);
+                supplier.Property(x => x.ContactPerson).HasMaxLength(100);
+                supplier.Property(x => x.ContactNumber).HasMaxLength(20);
+                supplier.Property(x => x.Email).HasMaxLength(256);
+
+                supplier.HasIndex(x => x.Code).IsUnique();
+                supplier.HasIndex(x => x.Name).IsUnique();
+                supplier.HasIndex(x => x.Email).IsUnique();
             });
         }
     }

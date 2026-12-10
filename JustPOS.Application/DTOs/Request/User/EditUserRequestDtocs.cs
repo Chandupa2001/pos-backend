@@ -1,4 +1,4 @@
-﻿namespace JustPOS.Application.DTOs.Request
+﻿namespace JustPOS.Application.DTOs.Request.User
 {
     // A null UserId means "my own account". A null field stays unchanged
     public record EditUserRequestDto(

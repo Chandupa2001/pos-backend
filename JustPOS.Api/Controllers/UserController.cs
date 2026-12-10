@@ -1,6 +1,7 @@
 ﻿using JustPOS.Api.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request;
+using JustPOS.Application.DTOs.Request.User;
 using JustPOS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
