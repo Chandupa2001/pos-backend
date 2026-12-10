@@ -13,5 +13,7 @@
         // Filled only when stock is read together with its supplier
         public string? SupplierCode { get; set; }
         public string? SupplierName { get; set; }
+
+        public List<StockItemDomain> Items { get; set; } = [];
     }
 }

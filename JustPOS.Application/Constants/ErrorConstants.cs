@@ -130,5 +130,44 @@ namespace JustPOS.Application.Constants
             public static readonly Error NotFound =
                 Error.NotFound("Supplier.NotFound", "Supplier not found");
         }
+
+        public static class Stocks
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Stock.InvalidInput", message);
+
+            public static readonly Error CodeExists =
+                Error.Conflict("Stock.CodeExists", "Stock with this code already exists");
+
+            public static readonly Error Duplicate =
+                Error.Conflict("Stock.Duplicate", "Stock already exists");
+
+            public static readonly Error SupplierNotFound =
+                Error.NotFound("Stock.SupplierNotFound", "Supplier not found or inactive");
+
+            public static Error ProductNotFound(string productCode) =>
+                Error.NotFound("Stock.ProductNotFound", $"Product {productCode} not found");
+
+            public static Error NotInventoryProduct(string productCode) =>
+                Error.Validation("Stock.NotInventoryProduct", $"Product {productCode} is not an inventory product, so it cannot have stock");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Stock.NotFound", "Stock not found");
+
+            public static readonly Error ItemNotFound =
+                Error.NotFound("Stock.ItemNotFound", "A stock item does not belong to this stock");
+
+            public static readonly Error SoldItemRemoved =
+                Error.Conflict("Stock.SoldItemRemoved", "An item with sold units cannot be removed");
+
+            public static readonly Error SoldItemProductChanged =
+                Error.Conflict("Stock.SoldItemProductChanged", "The product of an item with sold units cannot be changed");
+
+            public static Error QuantityBelowSold(string productCode, int sold) =>
+                Error.Conflict("Stock.QuantityBelowSold", $"{sold} units of product {productCode} are already sold, so the quantity cannot be lower");
+
+            public static readonly Error ChangedMeanwhile =
+                Error.Conflict("Stock.ChangedMeanwhile", "This stock was changed by someone else. Reload it and try again");
+        }
     }
 }
