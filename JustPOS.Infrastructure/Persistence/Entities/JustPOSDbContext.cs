@@ -59,6 +59,7 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
         public DbSet<Supplier> Suppliers => Set<Supplier>();
+        public DbSet<Stock> Stocks => Set<Stock>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -122,6 +123,22 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                 supplier.HasIndex(x => x.Code).IsUnique();
                 supplier.HasIndex(x => x.Name).IsUnique();
                 supplier.HasIndex(x => x.Email).IsUnique();
+            });
+
+            modelBuilder.Entity<Stock>(stock =>
+            {
+                stock.Property(x => x.Code).HasMaxLength(20);
+                stock.Property(x => x.TotalPrice).HasPrecision(18, 2);
+                stock.Property(x => x.InvoiceNumber).HasMaxLength(60);
+                stock.Property(x => x.Notes).HasMaxLength(1000);
+
+                stock.HasIndex(x => x.Code).IsUnique();
+
+                // A supplier that has stock records cannot be deleted
+                stock.HasOne(x => x.Supplier)
+                    .WithMany(x => x.Stocks)
+                    .HasForeignKey(x => x.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }
