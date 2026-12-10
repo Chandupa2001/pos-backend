@@ -19,5 +19,6 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public Category Category { get; set; } = null!;
 
         public ICollection<StockItem> StockItems { get; set; } = new List<StockItem>();
+        public ICollection<Discount> Discounts { get; set; } = new List<Discount>();
     }
 }

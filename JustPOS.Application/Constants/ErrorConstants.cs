@@ -168,6 +168,33 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error ChangedMeanwhile =
                 Error.Conflict("Stock.ChangedMeanwhile", "This stock was changed by someone else. Reload it and try again");
+
+            public static readonly Error ItemHasDiscount =
+                Error.Conflict("Stock.ItemHasDiscount", "An item with a discount cannot be removed or changed to another product");
+        }
+
+        public static class Discounts
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Discount.InvalidInput", message);
+
+            public static readonly Error ProductNotFound =
+                Error.NotFound("Discount.ProductNotFound", "Product not found");
+
+            public static readonly Error StockItemRequired =
+                Error.Validation("Discount.StockItemRequired", "A stock item is required for inventory products");
+
+            public static readonly Error StockItemNotFound =
+                Error.NotFound("Discount.StockItemNotFound", "Stock item not found for this product");
+
+            public static Error QuantityExceedsStock(int available) =>
+                Error.Validation("Discount.QuantityExceedsStock", $"Only {available} units are left in this stock item");
+
+            public static Error ValueNotBelowPrice(decimal price) =>
+                Error.Validation("Discount.ValueNotBelowPrice", $"A fixed discount must be less than the selling price of {price:0.00}");
+
+            public static readonly Error Overlapping =
+                Error.Conflict("Discount.Overlapping", "Another discount already covers part of this date range");
         }
     }
 }

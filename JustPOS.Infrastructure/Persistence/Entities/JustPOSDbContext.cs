@@ -61,6 +61,7 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<Supplier> Suppliers => Set<Supplier>();
         public DbSet<Stock> Stocks => Set<Stock>();
         public DbSet<StockItem> StockItems => Set<StockItem>();
+        public DbSet<Discount> Discounts => Set<Discount>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -162,6 +163,36 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                 item.HasOne(x => x.Product)
                     .WithMany(x => x.StockItems)
                     .HasForeignKey(x => x.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Discount>(discount =>
+            {
+                discount.Property(x => x.Code).HasMaxLength(20);
+                discount.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+                discount.Property(x => x.Value).HasPrecision(18, 2);
+
+                discount.HasIndex(x => x.Code).IsUnique();
+
+                discount.ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_Discounts_Value",
+                        "[Value] > 0 AND ([Type] <> 'Percentage' OR [Value] <= 100)");
+                    table.HasCheckConstraint("CK_Discounts_Quantity",
+                        "[Quantity] > 0 AND [RemainingQuantity] >= 0 AND [RemainingQuantity] <= [Quantity]");
+                    table.HasCheckConstraint("CK_Discounts_Dates",
+                        "[StartDate] < [EndDate]");
+                });
+
+                // A product or stock item that has discounts cannot be deleted
+                discount.HasOne(x => x.Product)
+                    .WithMany(x => x.Discounts)
+                    .HasForeignKey(x => x.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                discount.HasOne(x => x.StockItem)
+                    .WithMany(x => x.Discounts)
+                    .HasForeignKey(x => x.StockItemId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }

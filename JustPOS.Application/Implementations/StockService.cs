@@ -17,6 +17,7 @@ namespace JustPOS.Application.Implementations
         ISupplierRepository suppliers,
         IProductRepository products,
         IUserRepository users,
+        IDiscountRepository discounts,
         ILogger<StockService> logger) : IStockService
     {
         public async Task<Result> AddStockAsync(AddStockRequestDto request, string createdBy)
@@ -189,6 +190,17 @@ namespace JustPOS.Application.Implementations
             if (removed.Any(item => item.QuantityRemaining < item.QuantityReceived))
             {
                 return Result.Failure(Stocks.SoldItemRemoved);
+            }
+
+            // A discount points at its stock item and product
+            var removedOrSwapped = removed.Select(item => item.Id)
+                .Concat(updated.Where(change => change.Before.ProductId != change.After.ProductId)
+                    .Select(change => change.Before.Id))
+                .ToList();
+
+            if (removedOrSwapped.Count > 0 && await discounts.AnyForStockItemsAsync(removedOrSwapped))
+            {
+                return Result.Failure(Stocks.ItemHasDiscount);
             }
 
             var invoiceNumber = NullIfBlank(request.InvoiceNumber);
