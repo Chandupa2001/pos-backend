@@ -63,5 +63,19 @@ namespace JustPOS.Api.Controllers
 
             return Ok(new ApiResponse(true, "Cart updated successfully"));
         }
+
+        [HttpPut("clear")]
+        [Authorize]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> ClearAsync([FromServices] ICartService cartService)
+        {
+            var result = await cartService.ClearAsync(UserId);
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            var message = result.Value ? "Cart cleared successfully" : "Cart already empty";
+
+            return Ok(new ApiResponse(true, message));
+        }
     }
 }

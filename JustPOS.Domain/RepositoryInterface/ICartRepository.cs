@@ -11,5 +11,7 @@ namespace JustPOS.Domain.RepositoryInterface
         Task<bool> RemoveAsync(Guid userId, Guid cartItemId);
 
         Task<int?> SetQuantityAsync(Guid userId, Guid cartItemId, int quantity, int lineLimit, int? stockItemLimit);
+
+        Task<int> ClearAsync(Guid userId);
     }
 }

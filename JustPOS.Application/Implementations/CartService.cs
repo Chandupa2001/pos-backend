@@ -223,5 +223,12 @@ namespace JustPOS.Application.Implementations
 
             return Result.Success();
         }
+
+        public async Task<Result<bool>> ClearAsync(Guid userId)
+        {
+            var removed = await carts.ClearAsync(userId);
+
+            return Result.Success(removed > 0);
+        }
     }
 }

@@ -14,5 +14,7 @@ namespace JustPOS.Application.Contracts
         Task<Result> RemoveAsync(RemoveCartItemRequestDto request, Guid userId);
 
         Task<Result> UpdateQuantityAsync(UpdateCartQuantityRequestDto request, Guid userId);
+
+        Task<Result<bool>> ClearAsync(Guid userId);
     }
 }

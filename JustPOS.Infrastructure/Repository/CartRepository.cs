@@ -122,5 +122,19 @@ namespace JustPOS.Infrastructure.Repository
 
             return Math.Max(Math.Min(lineLimit, stockItemLimit.Value - otherLines), 0);
         }
+
+        public async Task<int> ClearAsync(Guid userId)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await LockCartAsync(userId);
+
+            var deleted = await Entities
+                .Where(x => x.UserId == userId)
+                .ExecuteDeleteAsync();
+
+            await transaction.CommitAsync();
+
+            return deleted;
+        }
     }
 }
