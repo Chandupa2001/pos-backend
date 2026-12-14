@@ -211,5 +211,42 @@ namespace JustPOS.Application.Implementations
 
             return Result.Success();
         }
+
+        public async Task<Result> UpdateDiscountStatusAsync(UpdateDiscountStatusRequestDto request, string updatedBy)
+        {
+            var validationError = DiscountRequestValidator.UpdateDiscountStatusValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Discounts.InvalidInput(validationError));
+            }
+
+            var discount = await discounts.GetByCodeAsync(request.Code);
+            if (discount is null)
+            {
+                return Result.Failure(Discounts.NotFound);
+            }
+
+            if (discount.GetStatus(DateTime.UtcNow) == DiscountStatus.Expired)
+            {
+                return Result.Failure(Discounts.ExpiredStatus);
+            }
+
+            var isActive = request.IsActive!.Value;
+            if (discount.IsActive == isActive)
+            {
+                return Result.Success();
+            }
+
+            if (!await discounts.UpdateIsActiveStatusAsync(discount.Id, isActive))
+            {
+                return Result.Failure(Discounts.Overlapping);
+            }
+
+            logger.LogInformation(
+                "Discount {DiscountId} ({DiscountCode}) status updated to {IsActive} by {ActorId}",
+                discount.Id, discount.Code, isActive, updatedBy);
+
+            return Result.Success();
+        }
     }
 }

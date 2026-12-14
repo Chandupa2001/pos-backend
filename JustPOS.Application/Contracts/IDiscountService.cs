@@ -8,5 +8,7 @@ namespace JustPOS.Application.Contracts
         Task<Result> AddDiscountAsync(AddDiscountRequestDto request, string createdBy);
 
         Task<Result> EditDiscountAsync(EditDiscountRequestDto request, string updatedBy);
+
+        Task<Result> UpdateDiscountStatusAsync(UpdateDiscountStatusRequestDto request, string updatedBy);
     }
 }

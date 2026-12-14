@@ -13,5 +13,7 @@ namespace JustPOS.Domain.RepositoryInterface
 
         // before is the discount as it was read, after is what to save
         Task<DiscountSaveResult> UpdateIfNoOverlapAsync(DiscountDomain before, DiscountDomain after, string actorId);
+
+        Task<bool> UpdateIsActiveStatusAsync(Guid id, bool isActive);
     }
 }

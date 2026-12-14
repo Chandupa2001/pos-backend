@@ -117,5 +117,24 @@ namespace JustPOS.Infrastructure.Repository
 
             return $"{CodePrefix}{number + 1:D4}";
         }
+
+        public async Task<bool> UpdateIsActiveStatusAsync(Guid id, bool isActive)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await LockDiscountsAsync();
+
+            var discount = await Entities.FirstAsync(x => x.Id == id);
+
+            if (isActive && await HasOverlapAsync(discount.Adapt<DiscountDomain>()))
+                return false;
+
+            // Only the status column is written, and the audit fields are set automatically
+            discount.IsActive = isActive;
+
+            await CommitAsync();
+            await transaction.CommitAsync();
+
+            return true;
+        }
     }
 }

@@ -207,6 +207,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error ChangedMeanwhile =
                 Error.Conflict("Discount.ChangedMeanwhile", "This discount was changed meanwhile. Reload it and try again");
+
+            public static readonly Error ExpiredStatus =
+                Error.Conflict("Discount.ExpiredStatus", "The status of an expired discount cannot be changed");
         }
     }
 }

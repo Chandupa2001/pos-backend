@@ -1,4 +1,5 @@
 ﻿using JustPOS.Application.DTOs.Request.Discount;
+using JustPOS.Application.DTOs.Request.Product;
 using JustPOS.Application.Validators.Common;
 using JustPOS.Domain.Enums;
 
@@ -17,6 +18,12 @@ namespace JustPOS.Application.Validators.Discount
         {
             return CodeValidator.Validate(request.Code, "Discount code", maxLength: 20)
                 ?? (request.DiscountType is null ? null : TypeValidation(request.DiscountType));
+        }
+
+        public static string? UpdateDiscountStatusValidation(UpdateDiscountStatusRequestDto request)
+        {
+            return CodeValidator.Validate(request.Code, "Discount code", maxLength: 20)
+                ?? StatusValidator.Validate(request.IsActive);
         }
 
         // The full terms of a discount. An edit checks them after merging with the saved values
