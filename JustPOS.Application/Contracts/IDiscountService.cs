@@ -13,5 +13,9 @@ namespace JustPOS.Application.Contracts
         Task<Result> UpdateDiscountStatusAsync(UpdateDiscountStatusRequestDto request, string updatedBy);
 
         Task<Result<IReadOnlyList<DiscountResponseDto>>> GetAllAsync(GetDiscountsRequestDto request);
+
+        Task<Result<DiscountResponseDto>> GetByCodeAsync(GetDiscountRequestDto request);
+
+        Task<Result> DeleteDiscountAsync(DeleteDiscountRequestDto request, string deletedBy);
     }
 }

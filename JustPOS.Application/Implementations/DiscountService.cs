@@ -292,5 +292,54 @@ namespace JustPOS.Application.Implementations
             discount.IsActive,
             discount.GetStatus(now).ToString().ToLowerInvariant(),
             DiscountRequestValidator.ToUtc(discount.CreatedAt));
+
+        public async Task<Result<DiscountResponseDto>> GetByCodeAsync(GetDiscountRequestDto request)
+        {
+            var validationError = DiscountRequestValidator.GetDiscountValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure<DiscountResponseDto>(Discounts.InvalidInput(validationError));
+            }
+
+            var discount = await discounts.GetByCodeAsync(request.Code);
+            if (discount is null)
+            {
+                return Result.Failure<DiscountResponseDto>(Discounts.NotFound);
+            }
+
+            return Result.Success(ToResponse(discount, DateTime.UtcNow));
+        }
+
+        public async Task<Result> DeleteDiscountAsync(DeleteDiscountRequestDto request, string deletedBy)
+        {
+            var validationError = DiscountRequestValidator.DeleteDiscountValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Discounts.InvalidInput(validationError));
+            }
+
+            var discount = await discounts.GetByCodeAsync(request.Code);
+            if (discount is null)
+            {
+                return Result.Failure(Discounts.NotFound);
+            }
+
+            // Past sales refer to the discount, so a used one is kept
+            if (discount.RemainingQuantity < discount.Quantity)
+            {
+                return Result.Failure(Discounts.HasSales);
+            }
+
+            if (!await discounts.DeleteIfUnsoldAsync(discount.Id))
+            {
+                return Result.Failure(Discounts.ChangedMeanwhile);
+            }
+
+            logger.LogInformation(
+                "Discount {DiscountId} ({DiscountCode}) deleted by {ActorId}",
+                discount.Id, discount.Code, deletedBy);
+
+            return Result.Success();
+        }
     }
 }

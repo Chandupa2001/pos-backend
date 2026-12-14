@@ -18,5 +18,8 @@ namespace JustPOS.Domain.RepositoryInterface
 
         // Switched on, running at this time and with units left
         Task<IReadOnlyList<DiscountDomain>> GetActiveAsync(DateTime utcNow);
+
+        // Returns false if it has sales or no longer exists
+        Task<bool> DeleteIfUnsoldAsync(Guid id);
     }
 }

@@ -39,6 +39,16 @@ namespace JustPOS.Application.Validators.Discount
                 : CodeValidator.Validate(request.ProductCode, "Product code", maxLength: 20, pattern: @"^\d+\z");
         }
 
+        public static string? GetDiscountValidation(GetDiscountRequestDto request)
+        {
+            return CodeValidator.Validate(request.Code, "Discount code", maxLength: 20);
+        }
+
+        public static string? DeleteDiscountValidation(DeleteDiscountRequestDto request)
+        {
+            return CodeValidator.Validate(request.Code, "Discount code", maxLength: 20);
+        }
+
         // The full terms of a discount. An edit checks them after merging with the saved values
         public static string? TermsValidation(string type, decimal? value, int? quantity, DateTime? startDate, DateTime? endDate)
         {

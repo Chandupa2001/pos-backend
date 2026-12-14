@@ -148,5 +148,15 @@ namespace JustPOS.Infrastructure.Repository
                 .ProjectToType<DiscountDomain>()
                 .ToListAsync();
         }
+
+        public async Task<bool> DeleteIfUnsoldAsync(Guid id)
+        {
+            // Checked and deleted in one statement, so a sale at the same moment is not lost
+            var deleted = await Entities
+                .Where(x => x.Id == id && x.RemainingQuantity == x.Quantity)
+                .ExecuteDeleteAsync();
+
+            return deleted > 0;
+        }
     }
 }

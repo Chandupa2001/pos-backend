@@ -210,6 +210,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error ExpiredStatus =
                 Error.Conflict("Discount.ExpiredStatus", "The status of an expired discount cannot be changed");
+
+            public static readonly Error HasSales =
+                Error.Conflict("Discount.HasSales", "This discount has sales, so it cannot be deleted. Switch it off instead");
         }
     }
 }

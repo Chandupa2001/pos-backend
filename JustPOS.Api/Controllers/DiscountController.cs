@@ -56,5 +56,27 @@ namespace JustPOS.Api.Controllers
                 return Failure(result.Error);
             return Ok(new DiscountsResponse(true, result.Value));
         }
+
+        [HttpPost("get")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<DiscountResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetByCodeAsync([FromBody] GetDiscountRequestDto request, [FromServices] IDiscountService discountService)
+        {
+            var result = await discountService.GetByCodeAsync(request);
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new DiscountResponse(true, result.Value));
+        }
+
+        [HttpPost("delete")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<ApiResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> DeleteDiscountAsync([FromBody] DeleteDiscountRequestDto request, [FromServices] IDiscountService discountService)
+        {
+            var result = await discountService.DeleteDiscountAsync(request, ActorId);
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new ApiResponse(true, "Discount deleted successfully"));
+        }
     }
 }
