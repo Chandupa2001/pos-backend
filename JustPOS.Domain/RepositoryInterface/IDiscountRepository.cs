@@ -1,4 +1,5 @@
 ﻿using JustPOS.Domain.DomainEntities;
+using JustPOS.Domain.Enums;
 
 namespace JustPOS.Domain.RepositoryInterface
 {
@@ -7,5 +8,10 @@ namespace JustPOS.Domain.RepositoryInterface
         Task<string?> AddIfNoOverlapAsync(DiscountDomain discount);
 
         Task<bool> AnyForStockItemsAsync(IReadOnlyCollection<Guid> stockItemIds);
+
+        Task<DiscountDomain?> GetByCodeAsync(string code);
+
+        // before is the discount as it was read, after is what to save
+        Task<DiscountSaveResult> UpdateIfNoOverlapAsync(DiscountDomain before, DiscountDomain after, string actorId);
     }
 }

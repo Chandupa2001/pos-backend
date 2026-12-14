@@ -9,11 +9,24 @@ namespace JustPOS.Application.Validators.Discount
         public static string? AddDiscountValidation(AddDiscountRequestDto request)
         {
             return CodeValidator.Validate(request.ProductCode, "Product code", maxLength: 20, pattern: @"^\d+\z")
-                ?? TypeValidation(request.DiscountType)
-                ?? NumberValidator.Validate(request.DiscountValue, "Discount value", min: 0.01m)
-                ?? PercentageValidation(request)
-                ?? NumberValidator.Validate(request.Quantity, "Quantity", min: 1, max: 1_000_000, integer: true)
-                ?? DateRangeValidation(request.StartDate, request.EndDate);
+                ?? TermsValidation(request.DiscountType, request.DiscountValue, request.Quantity, request.StartDate, request.EndDate);
+        }
+
+        // Checks what was sent, before the discount is read
+        public static string? EditDiscountValidation(EditDiscountRequestDto request)
+        {
+            return CodeValidator.Validate(request.Code, "Discount code", maxLength: 20)
+                ?? (request.DiscountType is null ? null : TypeValidation(request.DiscountType));
+        }
+
+        // The full terms of a discount. An edit checks them after merging with the saved values
+        public static string? TermsValidation(string type, decimal? value, int? quantity, DateTime? startDate, DateTime? endDate)
+        {
+            return TypeValidation(type)
+                ?? NumberValidator.Validate(value, "Discount value", min: 0.01m)
+                ?? PercentageValidation(type, value)
+                ?? NumberValidator.Validate(quantity, "Quantity", min: 1, max: 1_000_000, integer: true)
+                ?? DateRangeValidation(startDate, endDate);
         }
 
         // A date without a time zone is taken as UTC
@@ -28,11 +41,11 @@ namespace JustPOS.Application.Validators.Discount
                 : "Discount type must be \"percentage\" or \"fixed\"";
         }
 
-        private static string? PercentageValidation(AddDiscountRequestDto request)
+        private static string? PercentageValidation(string type, decimal? value)
         {
-            var isPercentage = string.Equals(request.DiscountType, nameof(DiscountType.Percentage), StringComparison.OrdinalIgnoreCase);
+            var isPercentage = string.Equals(type, nameof(DiscountType.Percentage), StringComparison.OrdinalIgnoreCase);
 
-            return isPercentage && request.DiscountValue > 100 ? "A percentage discount cannot be more than 100" : null;
+            return isPercentage && value > 100 ? "A percentage discount cannot be more than 100" : null;
         }
 
         private static string? DateRangeValidation(DateTime? startDate, DateTime? endDate)

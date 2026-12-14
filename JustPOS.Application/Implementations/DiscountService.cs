@@ -99,9 +99,117 @@ namespace JustPOS.Application.Implementations
             return Result.Success();
         }
 
-        public Task<Result> EditDiscountAsync(EditDiscountRequestDto request, string updatedBy)
+        public async Task<Result> EditDiscountAsync(EditDiscountRequestDto request, string updatedBy)
         {
-            throw new NotImplementedException();
+            // 1. Validate what was sent before any database query
+            var validationError = DiscountRequestValidator.EditDiscountValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure(Discounts.InvalidInput(validationError));
+            }
+
+            var discount = await discounts.GetByCodeAsync(request.Code);
+            if (discount is null)
+            {
+                return Result.Failure(Discounts.NotFound);
+            }
+
+            if (discount.GetStatus(DateTime.UtcNow) == DiscountStatus.Expired)
+            {
+                return Result.Failure(Discounts.Expired);
+            }
+
+            // 2. A field that was not sent keeps its value. The merged terms must be valid
+            var typeName = request.DiscountType ?? discount.Type.ToString();
+            var value = request.DiscountValue ?? discount.Value;
+            var quantity = request.Quantity ?? discount.Quantity;
+            var startDate = DiscountRequestValidator.ToUtc(request.StartDate ?? discount.StartDate);
+            var endDate = DiscountRequestValidator.ToUtc(request.EndDate ?? discount.EndDate);
+
+            var termsError = DiscountRequestValidator.TermsValidation(typeName, value, quantity, startDate, endDate);
+            if (termsError is not null)
+            {
+                return Result.Failure(Discounts.InvalidInput(termsError));
+            }
+
+            var type = Enum.Parse<DiscountType>(typeName, ignoreCase: true);
+
+            var changedFields = new List<string>();
+            if (type != discount.Type) changedFields.Add(nameof(discount.Type));
+            if (value != discount.Value) changedFields.Add(nameof(discount.Value));
+            if (quantity != discount.Quantity) changedFields.Add(nameof(discount.Quantity));
+            if (startDate != discount.StartDate) changedFields.Add(nameof(discount.StartDate));
+            if (endDate != discount.EndDate) changedFields.Add(nameof(discount.EndDate));
+
+            if (changedFields.Count == 0)
+            {
+                return Result.Success();
+            }
+
+            // What was already sold with this discount stays sold
+            var sold = discount.Quantity - discount.RemainingQuantity;
+            if (quantity < sold)
+            {
+                return Result.Failure(Discounts.QuantityBelowSold(sold));
+            }
+
+            // 3. The price and the stock are checked only when the terms that depend on them change,
+            // so an end date can still be moved after the stock has been sold down
+            var priceTermsChanged = type != discount.Type || value != discount.Value;
+            if (priceTermsChanged || quantity != discount.Quantity)
+            {
+                decimal price;
+
+                if (discount.StockItemId is not null)
+                {
+                    var item = (await stocks.GetItemsByProductAsync(discount.ProductId))
+                        .First(x => x.Id == discount.StockItemId);
+
+                    if (quantity > discount.Quantity && quantity - sold > item.QuantityRemaining)
+                    {
+                        return Result.Failure(Discounts.QuantityExceedsStock(item.QuantityRemaining));
+                    }
+
+                    price = item.SellingPrice;
+                }
+                else
+                {
+                    price = (await products.GetByIdAsync(discount.ProductId))!.SellingPrice ?? 0;
+                }
+
+                if (priceTermsChanged && type == DiscountType.Fixed && value >= price)
+                {
+                    return Result.Failure(Discounts.ValueNotBelowPrice(price));
+                }
+            }
+
+            var after = new DiscountDomain
+            {
+                Id = discount.Id,
+                ProductId = discount.ProductId,
+                StockItemId = discount.StockItemId,
+                IsActive = discount.IsActive,
+                Type = type,
+                Value = value,
+                Quantity = quantity,
+                RemainingQuantity = quantity - sold,
+                StartDate = startDate,
+                EndDate = endDate
+            };
+
+            switch (await discounts.UpdateIfNoOverlapAsync(discount, after, updatedBy))
+            {
+                case DiscountSaveResult.Overlapping:
+                    return Result.Failure(Discounts.Overlapping);
+                case DiscountSaveResult.ChangedMeanwhile:
+                    return Result.Failure(Discounts.ChangedMeanwhile);
+            }
+
+            logger.LogInformation(
+                "Discount {DiscountId} ({DiscountCode}) updated by {ActorId}. Changed: {ChangedFields}",
+                discount.Id, discount.Code, updatedBy, string.Join(", ", changedFields));
+
+            return Result.Success();
         }
     }
 }

@@ -195,6 +195,18 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error Overlapping =
                 Error.Conflict("Discount.Overlapping", "Another discount already covers part of this date range");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Discount.NotFound", "Discount not found");
+
+            public static readonly Error Expired =
+                Error.Conflict("Discount.Expired", "An expired discount cannot be edited");
+
+            public static Error QuantityBelowSold(int sold) =>
+                Error.Conflict("Discount.QuantityBelowSold", $"{sold} units are already sold with this discount, so the quantity cannot be lower");
+
+            public static readonly Error ChangedMeanwhile =
+                Error.Conflict("Discount.ChangedMeanwhile", "This discount was changed meanwhile. Reload it and try again");
         }
     }
 }
