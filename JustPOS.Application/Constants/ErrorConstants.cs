@@ -90,6 +90,12 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error HasStock =
                 Error.Validation("Product.HasStock", "This product still has stock, so it cannot be converted to a non-inventory product");
+
+            public static readonly Error HasDiscounts =
+                Error.Conflict("Product.HasDiscounts", "This product has discounts, so its type cannot be changed");
+
+            public static readonly Error PriceBelowDiscount =
+                Error.Conflict("Product.PriceBelowDiscount", "A fixed discount of this product is not below the new selling price. Change the discount first");
         }
 
         public static class Categories
@@ -168,6 +174,54 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error ChangedMeanwhile =
                 Error.Conflict("Stock.ChangedMeanwhile", "This stock was changed by someone else. Reload it and try again");
+
+            public static readonly Error ItemHasDiscount =
+                Error.Conflict("Stock.ItemHasDiscount", "An item with a discount cannot be removed or changed to another product");
+
+            public static readonly Error PriceBelowDiscount =
+                Error.Conflict("Stock.PriceBelowDiscount", "A fixed discount is not below the new selling price. Change the discount first");
+        }
+
+        public static class Discounts
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Discount.InvalidInput", message);
+
+            public static readonly Error ProductNotFound =
+                Error.NotFound("Discount.ProductNotFound", "Product not found");
+
+            public static readonly Error StockItemRequired =
+                Error.Validation("Discount.StockItemRequired", "A stock item is required for inventory products");
+
+            public static readonly Error StockItemNotFound =
+                Error.NotFound("Discount.StockItemNotFound", "Stock item not found for this product");
+
+            public static Error QuantityExceedsStock(int available) =>
+                Error.Validation("Discount.QuantityExceedsStock", $"Only {available} units are left in this stock item");
+
+            public static Error ValueNotBelowPrice(decimal price) =>
+                Error.Validation("Discount.ValueNotBelowPrice", $"A fixed discount must be less than the selling price of {price:0.00}");
+
+            public static readonly Error Overlapping =
+                Error.Conflict("Discount.Overlapping", "Another discount already covers part of this date range");
+
+            public static readonly Error NotFound =
+                Error.NotFound("Discount.NotFound", "Discount not found");
+
+            public static readonly Error Expired =
+                Error.Conflict("Discount.Expired", "An expired discount cannot be edited");
+
+            public static Error QuantityBelowSold(int sold) =>
+                Error.Conflict("Discount.QuantityBelowSold", $"{sold} units are already sold with this discount, so the quantity cannot be lower");
+
+            public static readonly Error ChangedMeanwhile =
+                Error.Conflict("Discount.ChangedMeanwhile", "This discount was changed meanwhile. Reload it and try again");
+
+            public static readonly Error ExpiredStatus =
+                Error.Conflict("Discount.ExpiredStatus", "The status of an expired discount cannot be changed");
+
+            public static readonly Error HasSales =
+                Error.Conflict("Discount.HasSales", "This discount has sales, so it cannot be deleted. Switch it off instead");
         }
     }
 }

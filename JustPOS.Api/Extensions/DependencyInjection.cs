@@ -33,6 +33,7 @@ namespace JustPOS.Api.Extensions
             services.AddScoped<ICategoryRepository, CategoryRepository>();
             services.AddScoped<ISupplierRepository, SupplierRepository>();
             services.AddScoped<IStockRepository, StockRepository>();
+            services.AddScoped<IDiscountRepository, DiscountRepository>();
 
             return services;
         }
@@ -49,6 +50,7 @@ namespace JustPOS.Api.Extensions
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<ISupplierService, SupplierService>();
             services.AddScoped<IStockService, StockService>();
+            services.AddScoped<IDiscountService, DiscountService>();
 
             return services;
         }

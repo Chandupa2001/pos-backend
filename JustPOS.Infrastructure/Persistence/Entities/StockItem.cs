@@ -12,5 +12,7 @@
 
         public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
+
+        public ICollection<Discount> Discounts { get; set; } = new List<Discount>();
     }
 }

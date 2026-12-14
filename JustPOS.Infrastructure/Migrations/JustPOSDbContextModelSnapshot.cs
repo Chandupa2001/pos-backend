@@ -60,6 +60,78 @@ namespace JustPOS.Infrastructure.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Discount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RemainingQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("StockItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("StockItemId");
+
+                    b.ToTable("Discounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Discounts_Dates", "[StartDate] < [EndDate]");
+
+                            t.HasCheckConstraint("CK_Discounts_Quantity", "[Quantity] > 0 AND [RemainingQuantity] >= 0 AND [RemainingQuantity] <= [Quantity]");
+
+                            t.HasCheckConstraint("CK_Discounts_Value", "[Value] > 0 AND ([Type] <> 'Percentage' OR [Value] <= 100)");
+                        });
+                });
+
             modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -383,6 +455,24 @@ namespace JustPOS.Infrastructure.Migrations
                     b.ToTable("UserSessions");
                 });
 
+            modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Discount", b =>
+                {
+                    b.HasOne("JustPOS.Infrastructure.Persistence.Entities.Product", "Product")
+                        .WithMany("Discounts")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JustPOS.Infrastructure.Persistence.Entities.StockItem", "StockItem")
+                        .WithMany("Discounts")
+                        .HasForeignKey("StockItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Product");
+
+                    b.Navigation("StockItem");
+                });
+
             modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Product", b =>
                 {
                     b.HasOne("JustPOS.Infrastructure.Persistence.Entities.Category", "Category")
@@ -440,12 +530,19 @@ namespace JustPOS.Infrastructure.Migrations
 
             modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Product", b =>
                 {
+                    b.Navigation("Discounts");
+
                     b.Navigation("StockItems");
                 });
 
             modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Stock", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.StockItem", b =>
+                {
+                    b.Navigation("Discounts");
                 });
 
             modelBuilder.Entity("JustPOS.Infrastructure.Persistence.Entities.Supplier", b =>
