@@ -62,8 +62,9 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<Stock> Stocks => Set<Stock>();
         public DbSet<StockItem> StockItems => Set<StockItem>();
         public DbSet<Discount> Discounts => Set<Discount>();
-
         public DbSet<CartItem> CartItems => Set<CartItem>();
+        public DbSet<Order> Orders => Set<Order>();
+        public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -232,6 +233,60 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                     .WithMany()
                     .HasForeignKey(x => x.DiscountId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Order>(order =>
+            {
+                order.Property(x => x.OrderNumber).UseIdentityColumn();
+                order.Property(x => x.Username).HasMaxLength(30);
+                order.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(20);
+                order.Property(x => x.TotalAmount).HasPrecision(18, 2);
+                order.Property(x => x.TotalDiscount).HasPrecision(18, 2);
+                order.Property(x => x.CashReceived).HasPrecision(18, 2);
+                order.Property(x => x.ChangeGiven).HasPrecision(18, 2);
+
+                order.HasIndex(x => x.OrderNumber).IsUnique();
+                order.HasIndex(x => x.CreatedAt);
+
+                order.ToTable(table => table.HasCheckConstraint("CK_Orders_Cash",
+                    "[PaymentMethod] <> 'Cash' OR ([CashReceived] IS NOT NULL AND [CashReceived] >= [TotalAmount] AND [ChangeGiven] = [CashReceived] - [TotalAmount])"));
+            });
+
+            modelBuilder.Entity<OrderItem>(item =>
+            {
+                item.Property(x => x.ProductCode).HasMaxLength(20);
+                item.Property(x => x.ProductName).HasMaxLength(100);
+                item.Property(x => x.ProductType).HasConversion<string>().HasMaxLength(20);
+                item.Property(x => x.OriginalPrice).HasPrecision(18, 2);
+                item.Property(x => x.UnitPrice).HasPrecision(18, 2);
+                item.Property(x => x.UnitCost).HasPrecision(18, 2);
+                item.Property(x => x.DiscountCode).HasMaxLength(20);
+                item.Property(x => x.DiscountType).HasConversion<string>().HasMaxLength(20);
+                item.Property(x => x.DiscountValue).HasPrecision(18, 2);
+
+                item.ToTable(table => table.HasCheckConstraint("CK_OrderItems_Values",
+                    "[Quantity] > 0 AND [UnitPrice] >= 0 AND [UnitPrice] <= [OriginalPrice] AND [UnitCost] >= 0"));
+
+                item.HasOne(x => x.Order)
+                    .WithMany(x => x.Items)
+                    .HasForeignKey(x => x.OrderId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Anything that has been sold cannot be deleted
+                item.HasOne<Product>()
+                    .WithMany()
+                    .HasForeignKey(x => x.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                item.HasOne<StockItem>()
+                    .WithMany()
+                    .HasForeignKey(x => x.StockItemId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                item.HasOne<Discount>()
+                    .WithMany()
+                    .HasForeignKey(x => x.DiscountId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }
