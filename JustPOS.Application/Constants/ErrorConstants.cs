@@ -223,5 +223,35 @@ namespace JustPOS.Application.Constants
             public static readonly Error HasSales =
                 Error.Conflict("Discount.HasSales", "This discount has sales, so it cannot be deleted. Switch it off instead");
         }
+
+        public static class Carts
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Cart.InvalidInput", message);
+
+            public static readonly Error ProductNotFound =
+                Error.NotFound("Cart.ProductNotFound", "Product not found");
+
+            public static readonly Error ProductInactive =
+                Error.Conflict("Cart.ProductInactive", "This product is not currently active");
+
+            public static readonly Error StockItemRequired =
+                Error.Validation("Cart.StockItemRequired", "A stock item is required for inventory products");
+
+            public static readonly Error StockItemNotFound =
+                Error.NotFound("Cart.StockItemNotFound", "Stock item not found for this product");
+
+            public static readonly Error OutOfStock =
+                Error.Conflict("Cart.OutOfStock", "This stock item is out of stock");
+
+            public static readonly Error DiscountUnavailable =
+                Error.Conflict("Cart.DiscountUnavailable", "This discount is no longer available. Refresh the product list");
+
+            public static Error NotEnoughQuantity(int max) =>
+                Error.Conflict("Cart.NotEnoughQuantity", $"Only {max} unit(s) available at this price");
+
+            public static readonly Error ItemNotFound =
+                Error.NotFound("Cart.ItemNotFound", "This item is not in your cart");
+        }
     }
 }

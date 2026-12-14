@@ -63,6 +63,8 @@ namespace JustPOS.Infrastructure.Persistence.Entities
         public DbSet<StockItem> StockItems => Set<StockItem>();
         public DbSet<Discount> Discounts => Set<Discount>();
 
+        public DbSet<CartItem> CartItems => Set<CartItem>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<User>(user =>
@@ -194,6 +196,42 @@ namespace JustPOS.Infrastructure.Persistence.Entities
                     .WithMany(x => x.Discounts)
                     .HasForeignKey(x => x.StockItemId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<CartItem>(item =>
+            {
+                item.Property(x => x.OriginalPrice).HasPrecision(18, 2);
+                item.Property(x => x.UnitPrice).HasPrecision(18, 2);
+
+                item.ToTable(table => table.HasCheckConstraint("CK_CartItems_Values",
+                    "[Quantity] > 0 AND [UnitPrice] >= 0 AND [UnitPrice] <= [OriginalPrice]"));
+
+                // One line for each product, stock item and discount in a user's cart.
+                // No filter, so that empty values also count as equal
+                item.HasIndex(x => new { x.UserId, x.ProductId, x.StockItemId, x.DiscountId })
+                    .IsUnique()
+                    .HasFilter(null);
+
+                // A cart is temporary: its lines go when what they point at is deleted
+                item.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                item.HasOne(x => x.Product)
+                    .WithMany()
+                    .HasForeignKey(x => x.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                item.HasOne(x => x.StockItem)
+                    .WithMany()
+                    .HasForeignKey(x => x.StockItemId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                item.HasOne(x => x.Discount)
+                    .WithMany()
+                    .HasForeignKey(x => x.DiscountId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
