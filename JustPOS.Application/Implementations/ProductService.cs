@@ -155,6 +155,24 @@ namespace JustPOS.Application.Implementations
                 return Result.Success();
             }
 
+            // A discount was made for this type and price
+            var typeChanged = updated.Type != product.Type;
+            if (typeChanged || updated.SellingPrice != product.SellingPrice)
+            {
+                var productDiscounts = await discounts.GetUnexpiredByProductAsync(product.Id);
+
+                if (typeChanged && productDiscounts.Count > 0)
+                {
+                    return Result.Failure(Products.HasDiscounts);
+                }
+
+                if (updated.SellingPrice is decimal newPrice
+                    && productDiscounts.Any(discount => discount.StockItemId is null && discount.IsTooLargeFor(newPrice)))
+                {
+                    return Result.Failure(Products.PriceBelowDiscount);
+                }
+            }
+
             // 4. Save. The stock and status are never changed here
             try
             {

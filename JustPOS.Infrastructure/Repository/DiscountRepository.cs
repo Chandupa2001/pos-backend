@@ -158,5 +158,16 @@ namespace JustPOS.Infrastructure.Repository
 
             return deleted > 0;
         }
+
+        public async Task<IReadOnlyList<DiscountDomain>> GetUnexpiredByProductAsync(Guid productId)
+        {
+            var now = DateTime.UtcNow;
+
+            return await Entities
+                .AsNoTracking()
+                .Where(x => x.ProductId == productId && x.EndDate >= now)
+                .ProjectToType<DiscountDomain>()
+                .ToListAsync();
+        }
     }
 }

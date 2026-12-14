@@ -44,5 +44,8 @@ namespace JustPOS.Domain.DomainEntities
 
             return Math.Max(Math.Round(price - reduction, 2, MidpointRounding.AwayFromZero), 0);
         }
+
+        // A fixed discount of the whole price or more would give the item away
+        public bool IsTooLargeFor(decimal price) => Type == DiscountType.Fixed && Value >= price;
     }
 }

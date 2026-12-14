@@ -21,5 +21,8 @@ namespace JustPOS.Domain.RepositoryInterface
 
         // Returns false if it has sales or no longer exists
         Task<bool> DeleteIfUnsoldAsync(Guid id);
+
+        // The product's discounts that are running or can still run, including its stock items'
+        Task<IReadOnlyList<DiscountDomain>> GetUnexpiredByProductAsync(Guid productId);
     }
 }

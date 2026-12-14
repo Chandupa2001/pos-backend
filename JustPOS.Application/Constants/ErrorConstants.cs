@@ -90,6 +90,12 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error HasStock =
                 Error.Validation("Product.HasStock", "This product still has stock, so it cannot be converted to a non-inventory product");
+
+            public static readonly Error HasDiscounts =
+                Error.Conflict("Product.HasDiscounts", "This product has discounts, so its type cannot be changed");
+
+            public static readonly Error PriceBelowDiscount =
+                Error.Conflict("Product.PriceBelowDiscount", "A fixed discount of this product is not below the new selling price. Change the discount first");
         }
 
         public static class Categories
@@ -171,6 +177,9 @@ namespace JustPOS.Application.Constants
 
             public static readonly Error ItemHasDiscount =
                 Error.Conflict("Stock.ItemHasDiscount", "An item with a discount cannot be removed or changed to another product");
+
+            public static readonly Error PriceBelowDiscount =
+                Error.Conflict("Stock.PriceBelowDiscount", "A fixed discount is not below the new selling price. Change the discount first");
         }
 
         public static class Discounts

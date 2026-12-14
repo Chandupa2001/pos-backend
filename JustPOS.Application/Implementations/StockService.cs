@@ -203,6 +203,18 @@ namespace JustPOS.Application.Implementations
                 return Result.Failure(Stocks.ItemHasDiscount);
             }
 
+            // A lower price must stay above the item's fixed discounts
+            foreach (var change in updated.Where(change => change.After.SellingPrice < change.Before.SellingPrice))
+            {
+                var productDiscounts = await discounts.GetUnexpiredByProductAsync(change.After.ProductId);
+
+                if (productDiscounts.Any(discount => discount.StockItemId == change.Before.Id
+                    && discount.IsTooLargeFor(change.After.SellingPrice)))
+                {
+                    return Result.Failure(Stocks.PriceBelowDiscount);
+                }
+            }
+
             var invoiceNumber = NullIfBlank(request.InvoiceNumber);
             var notes = NullIfBlank(request.Notes);
 
