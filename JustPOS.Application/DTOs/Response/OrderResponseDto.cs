@@ -12,7 +12,6 @@
         DateTime CreatedAt,
         IReadOnlyList<OrderItemResponseDto> Items);
 
-    // No unit cost: cashiers see this response
     public record OrderItemResponseDto(
         Guid ProductId,
         Guid? StockItemId,
@@ -25,5 +24,6 @@
         string? DiscountCode,
         string? DiscountType,
         decimal? DiscountValue,
-        decimal Subtotal);
+        decimal Subtotal,
+        decimal? UnitCost);
 }

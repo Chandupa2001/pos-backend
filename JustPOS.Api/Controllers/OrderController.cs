@@ -1,6 +1,7 @@
 ﻿using JustPOS.Api.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Order;
+using JustPOS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -23,6 +24,18 @@ namespace JustPOS.Api.Controllers
                 return Failure(result.Error);
 
             return Ok(new CheckoutResponse(true, "Order placed successfully", result.Value));
+        }
+
+        [HttpGet("getAll")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<OrdersResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllAsync([FromServices] IOrderService orderService)
+        {
+            var result = await orderService.GetAllAsync();
+            if (result.IsFailure)
+                return Failure(result.Error);
+
+            return Ok(new OrdersResponse(true, result.Value));
         }
     }
 }

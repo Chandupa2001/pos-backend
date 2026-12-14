@@ -127,10 +127,22 @@ namespace JustPOS.Application.Implementations
                     product.Id, product.Code, product.QuantityInStock, product.MinStock);
             }
 
-            return Result.Success(ToResponse(order));
+            return Result.Success(ToResponse(order, includeCost: false));
         }
 
-        private static OrderResponseDto ToResponse(OrderDomain order) => new(
+        public async Task<Result<IReadOnlyList<OrderResponseDto>>> GetAllAsync()
+        {
+            var allOrders = await orders.GetAllAsync();
+
+            IReadOnlyList<OrderResponseDto> response = allOrders
+                .OrderByDescending(order => order.OrderNumber)
+                .Select(order => ToResponse(order, includeCost: true))
+                .ToList();
+
+            return Result.Success(response);
+        }
+
+        private static OrderResponseDto ToResponse(OrderDomain order, bool includeCost) => new(
             order.Id,
             order.OrderNumber,
             order.Username,
@@ -152,6 +164,7 @@ namespace JustPOS.Application.Implementations
                 item.DiscountCode,
                 item.DiscountType?.ToString().ToLowerInvariant(),
                 item.DiscountValue,
-                item.Subtotal)).ToList());
+                item.Subtotal,
+                includeCost ? item.UnitCost : null)).ToList());
     }
 }

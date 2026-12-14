@@ -7,5 +7,7 @@ namespace JustPOS.Application.Contracts
     public interface IOrderService
     {
         Task<Result<OrderResponseDto>> CheckoutAsync(CheckoutRequestDto request, Guid userId, string username);
+
+        Task<Result<IReadOnlyList<OrderResponseDto>>> GetAllAsync();
     }
 }
