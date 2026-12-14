@@ -45,5 +45,16 @@ namespace JustPOS.Api.Controllers
                 return Failure(result.Error);
             return Ok(new ApiResponse(true, "Discount status updated successfully"));
         }
+
+        [HttpGet("get-all")]
+        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Manager)}")]
+        [ProducesResponseType<DiscountsResponse>(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllAsync([FromQuery] GetDiscountsRequestDto request, [FromServices] IDiscountService discountService)
+        {
+            var result = await discountService.GetAllAsync(request);
+            if (result.IsFailure)
+                return Failure(result.Error);
+            return Ok(new DiscountsResponse(true, result.Value));
+        }
     }
 }

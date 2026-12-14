@@ -136,5 +136,17 @@ namespace JustPOS.Infrastructure.Repository
 
             return true;
         }
+
+        public async Task<IReadOnlyList<DiscountDomain>> GetActiveAsync(DateTime utcNow)
+        {
+            return await Entities
+                .AsNoTracking()
+                .Where(x => x.IsActive
+                    && x.StartDate <= utcNow
+                    && x.EndDate >= utcNow
+                    && x.RemainingQuantity > 0)
+                .ProjectToType<DiscountDomain>()
+                .ToListAsync();
+        }
     }
 }

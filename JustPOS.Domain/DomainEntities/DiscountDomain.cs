@@ -31,5 +31,18 @@ namespace JustPOS.Domain.DomainEntities
             if (StartDate > utcNow) return DiscountStatus.Scheduled;
             return DiscountStatus.Active;
         }
+
+        public ProductType ProductType { get; set; }
+
+        // Set by the database context, only read back
+        public DateTime CreatedAt { get; set; }
+
+        // The price after this discount, rounded to cents and never below zero
+        public decimal ApplyTo(decimal price)
+        {
+            var reduction = Type == DiscountType.Percentage ? price * Value / 100 : Value;
+
+            return Math.Max(Math.Round(price - reduction, 2, MidpointRounding.AwayFromZero), 0);
+        }
     }
 }

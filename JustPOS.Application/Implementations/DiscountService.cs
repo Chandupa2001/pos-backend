@@ -1,6 +1,7 @@
 ﻿using JustPOS.Application.Common;
 using JustPOS.Application.Contracts;
 using JustPOS.Application.DTOs.Request.Discount;
+using JustPOS.Application.DTOs.Response;
 using JustPOS.Application.Validators.Discount;
 using JustPOS.Domain.DomainEntities;
 using JustPOS.Domain.Enums;
@@ -248,5 +249,48 @@ namespace JustPOS.Application.Implementations
 
             return Result.Success();
         }
+
+        public async Task<Result<IReadOnlyList<DiscountResponseDto>>> GetAllAsync(GetDiscountsRequestDto request)
+        {
+            var validationError = DiscountRequestValidator.GetDiscountsValidation(request);
+            if (validationError is not null)
+            {
+                return Result.Failure<IReadOnlyList<DiscountResponseDto>>(Discounts.InvalidInput(validationError));
+            }
+
+            // One time for the whole list, so every status is worked out the same way
+            var now = DateTime.UtcNow;
+            var allDiscounts = await discounts.GetAllAsync();
+
+            IReadOnlyList<DiscountResponseDto> response = allDiscounts
+                .Where(discount => request.ProductCode is null || discount.ProductCode == request.ProductCode)
+                .Where(discount => request.StockItemId is null || discount.StockItemId == request.StockItemId)
+                .Where(discount => request.Status is null
+                    || string.Equals(discount.GetStatus(now).ToString(), request.Status, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(discount => discount.CreatedAt)
+                .Select(discount => ToResponse(discount, now))
+                .ToList();
+
+            return Result.Success(response);
+        }
+
+        private static DiscountResponseDto ToResponse(DiscountDomain discount, DateTime now) => new(
+            discount.Id,
+            discount.Code,
+            discount.ProductId,
+            discount.ProductCode!,
+            discount.ProductName!,
+            discount.ProductType.ToString(),
+            discount.StockItemId,
+            discount.StockItemStockCode,
+            discount.Type.ToString().ToLowerInvariant(),
+            discount.Value,
+            discount.Quantity,
+            discount.RemainingQuantity,
+            DiscountRequestValidator.ToUtc(discount.StartDate),
+            DiscountRequestValidator.ToUtc(discount.EndDate),
+            discount.IsActive,
+            discount.GetStatus(now).ToString().ToLowerInvariant(),
+            DiscountRequestValidator.ToUtc(discount.CreatedAt));
     }
 }

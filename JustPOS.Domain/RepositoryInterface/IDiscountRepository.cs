@@ -15,5 +15,8 @@ namespace JustPOS.Domain.RepositoryInterface
         Task<DiscountSaveResult> UpdateIfNoOverlapAsync(DiscountDomain before, DiscountDomain after, string actorId);
 
         Task<bool> UpdateIsActiveStatusAsync(Guid id, bool isActive);
+
+        // Switched on, running at this time and with units left
+        Task<IReadOnlyList<DiscountDomain>> GetActiveAsync(DateTime utcNow);
     }
 }

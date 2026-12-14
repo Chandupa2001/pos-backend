@@ -26,6 +26,19 @@ namespace JustPOS.Application.Validators.Discount
                 ?? StatusValidator.Validate(request.IsActive);
         }
 
+        public static string? GetDiscountsValidation(GetDiscountsRequestDto request)
+        {
+            if (request.Status is not null
+                && !Enum.GetNames<DiscountStatus>().Contains(request.Status, StringComparer.OrdinalIgnoreCase))
+            {
+                return "Status must be \"scheduled\", \"active\", \"inactive\" or \"expired\"";
+            }
+
+            return request.ProductCode is null
+                ? null
+                : CodeValidator.Validate(request.ProductCode, "Product code", maxLength: 20, pattern: @"^\d+\z");
+        }
+
         // The full terms of a discount. An edit checks them after merging with the saved values
         public static string? TermsValidation(string type, decimal? value, int? quantity, DateTime? startDate, DateTime? endDate)
         {
