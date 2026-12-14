@@ -32,5 +32,8 @@ namespace JustPOS.Domain.DomainEntities
         public decimal? ProductSellingPrice { get; set; }
         public int? StockItemQuantityRemaining { get; set; }
         public decimal? StockItemSellingPrice { get; set; }
+
+        public decimal? ProductCostPrice { get; set; }
+        public decimal? StockItemUnitCost { get; set; }
     }
 }

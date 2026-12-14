@@ -253,5 +253,32 @@ namespace JustPOS.Application.Constants
             public static readonly Error ItemNotFound =
                 Error.NotFound("Cart.ItemNotFound", "This item is not in your cart");
         }
+
+        public static class Orders
+        {
+            public static Error InvalidInput(string message) =>
+                Error.Validation("Order.InvalidInput", message);
+
+            public static readonly Error EmptyCart =
+                Error.Validation("Order.EmptyCart", "Cart is empty");
+
+            public static Error ProductUnavailable(string name) =>
+                Error.Conflict("Order.ProductUnavailable", $"\"{name}\" is no longer available. Remove it from the cart");
+
+            public static Error PriceChanged(string name) =>
+                Error.Conflict("Order.PriceChanged", $"The price of \"{name}\" has changed. Remove it from the cart and add it again");
+
+            public static Error DiscountUnavailable(string name) =>
+                Error.Conflict("Order.DiscountUnavailable", $"The discount on \"{name}\" is no longer available. Remove it from the cart and add it again");
+
+            public static Error OutOfStock(string name) =>
+                Error.Conflict("Order.OutOfStock", $"Not enough stock left for \"{name}\". Review the cart");
+
+            public static readonly Error CartChanged =
+                Error.Conflict("Order.CartChanged", "The cart changed during checkout. Review it and try again");
+
+            public static Error CashInsufficient(decimal total) =>
+                Error.Validation("Order.CashInsufficient", $"Cash received must cover the total of {total:0.00}");
+        }
     }
 }

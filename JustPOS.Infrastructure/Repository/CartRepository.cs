@@ -14,7 +14,7 @@ namespace JustPOS.Infrastructure.Repository
         public async Task<int?> AddQuantityAsync(CartItemDomain item, int lineLimit, int? stockItemLimit)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
-            await LockCartAsync(item.UserId);
+            await _context.LockCartAsync(item.UserId);
 
             // Every line of this stock item, because full price and discounted lines share its stock
             var lines = await GetLinesSharingStockAsync(item.UserId, item.ProductId, item.StockItemId);
@@ -43,16 +43,6 @@ namespace JustPOS.Infrastructure.Repository
             return null;
         }
 
-        // One change to a cart at a time, so a double click cannot lose or repeat units.
-        // The lock ends with the transaction
-        private Task LockCartAsync(Guid userId)
-        {
-            var resource = $"Cart-{userId}";
-
-            return _context.Database.ExecuteSqlAsync(
-                $"EXEC sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction'");
-        }
-
         public async Task<IReadOnlyList<CartItemDomain>> GetByUserAsync(Guid userId)
         {
             return await Entities
@@ -66,7 +56,7 @@ namespace JustPOS.Infrastructure.Repository
         public async Task<bool> RemoveAsync(Guid userId, Guid cartItemId)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
-            await LockCartAsync(userId);
+            await _context.LockCartAsync(userId);
 
             // The user id is part of the filter, so nobody can remove from another cart
             var deleted = await Entities
@@ -81,7 +71,7 @@ namespace JustPOS.Infrastructure.Repository
         public async Task<int?> SetQuantityAsync(Guid userId, Guid cartItemId, int quantity, int lineLimit, int? stockItemLimit)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
-            await LockCartAsync(userId);
+            await _context.LockCartAsync(userId);
 
             var line = await Entities.FirstOrDefaultAsync(x => x.Id == cartItemId && x.UserId == userId);
             if (line is null)
@@ -126,7 +116,7 @@ namespace JustPOS.Infrastructure.Repository
         public async Task<int> ClearAsync(Guid userId)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
-            await LockCartAsync(userId);
+            await _context.LockCartAsync(userId);
 
             var deleted = await Entities
                 .Where(x => x.UserId == userId)
