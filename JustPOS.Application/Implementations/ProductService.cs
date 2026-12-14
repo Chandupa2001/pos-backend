@@ -16,6 +16,7 @@ namespace JustPOS.Application.Implementations
         IProductRepository products,
         ICategoryRepository categories,
         IStockRepository stocks,
+        IDiscountRepository discounts,
         ILogger<ProductService> logger) : IProductService
     {
         public async Task<Result> AddProductAsync(AddProductRequestDto request, string createdBy)
@@ -247,30 +248,59 @@ namespace JustPOS.Application.Implementations
 
         public async Task<Result<IReadOnlyList<CashierProductResponseDto>>> GetAllForCashierAsync()
         {
-            // Discounts are applied once the discount section exists
+            var activeDiscounts = await discounts.GetActiveAsync(DateTime.UtcNow);
+
+            // Inventory discounts belong to a stock item, the others to a product.
+            // Date ranges cannot overlap, so there is one active discount for each at most
+            var itemDiscounts = activeDiscounts
+                .Where(discount => discount.StockItemId is not null)
+                .ToDictionary(discount => discount.StockItemId!.Value);
+            var productDiscounts = activeDiscounts
+                .Where(discount => discount.StockItemId is null)
+                .ToDictionary(discount => discount.ProductId);
+
             var items = await stocks.GetSellableItemsAsync();
             var productCodes = items.Select(item => item.ProductCode!).Distinct().ToList();
             var inventory = (await products.GetByCodesAsync(productCodes))
                 .ToDictionary(product => product.Id);
 
-            // One line for each price of a product, made of every stock item sold at that price
-            var inventoryLines = items
-                .GroupBy(item => (item.ProductId, item.SellingPrice))
+            // A stock item with a discount is split: the discounted units, then the rest at full price
+            var portions = items.SelectMany(item =>
+            {
+                var discount = itemDiscounts.GetValueOrDefault(item.Id);
+                var discounted = Math.Min(item.QuantityRemaining, discount?.RemainingQuantity ?? 0);
+
+                return new[]
+                {
+                    (Item: item, Discount: discount, Quantity: discounted),
+                    (Item: item, Discount: (DiscountDomain?)null, Quantity: item.QuantityRemaining - discounted)
+                };
+            })
+            .Where(portion => portion.Quantity > 0);
+
+            // One line for each price and discount of a product
+            var inventoryLines = portions
+                .GroupBy(portion => (portion.Item.ProductId, portion.Item.SellingPrice, portion.Discount))
                 .Select(group => ToCashierLine(
                     inventory[group.Key.ProductId],
                     group.Key.SellingPrice,
-                    group.Select(item => new CashierStockItemDto(item.Id, item.QuantityRemaining)).ToList(),
-                    quantityAvailable: group.Sum(item => item.QuantityRemaining),
+                    group.Key.Discount,
+                    group.Select(portion => new CashierStockItemDto(portion.Item.Id, portion.Quantity)).ToList(),
+                    quantityAvailable: group.Sum(portion => portion.Quantity),
                     minStock: inventory[group.Key.ProductId].MinStock));
 
-            // Made to order products have no stock, so no quantity limit
+            // Made to order products have no stock, so only a discounted line has a quantity limit.
+            // With a discount they are listed twice: discounted and at full price
             var nonInventoryLines = (await products.GetActiveNonInventoryAsync())
-                .Select(product => ToCashierLine(
-                    product,
-                    product.SellingPrice!.Value,
-                    [],
-                    quantityAvailable: null,
-                    minStock: 0));
+                .SelectMany(product =>
+                {
+                    var price = product.SellingPrice!.Value;
+                    var fullPrice = ToCashierLine(product, price, null, [], quantityAvailable: null, minStock: 0);
+
+                    return productDiscounts.TryGetValue(product.Id, out var discount)
+                        ? new[] { ToCashierLine(product, price, discount, [], discount.RemainingQuantity, minStock: 0), fullPrice }
+                        : [fullPrice];
+                });
 
             IReadOnlyList<CashierProductResponseDto> response = inventoryLines
                 .Concat(nonInventoryLines)
@@ -284,6 +314,7 @@ namespace JustPOS.Application.Implementations
         private static CashierProductResponseDto ToCashierLine(
             ProductDomain product,
             decimal price,
+            DiscountDomain? discount,
             IReadOnlyList<CashierStockItemDto> stockItems,
             int? quantityAvailable,
             int minStock) => new(
@@ -293,10 +324,12 @@ namespace JustPOS.Application.Implementations
                 product.CategoryName!,
                 product.ImageUrl,
                 product.Type.ToString(),
-                SellingPrice: price,
+                SellingPrice: discount?.ApplyTo(price) ?? price,
                 OriginalPrice: price,
-                DiscountId: null,
-                Discount: null,
+                DiscountId: discount?.Code,
+                Discount: discount is null
+                    ? null
+                    : new CashierDiscountDto(discount.Code, discount.Type.ToString().ToLowerInvariant(), discount.Value),
                 stockItems,
                 quantityAvailable,
                 minStock);
